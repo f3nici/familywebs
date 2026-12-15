@@ -1,5 +1,5 @@
 # Publishes the editor to GitHub Pages on every push to main. The image built
-# by docker-image.yml is the self-hosted copy; this is the public one.
+# by ci.yml and release.yml is the self-hosted copy; this is the public one.
 #
 # Every action is pinned to a full commit SHA, with its version in the comment
 # beside it. Dependabot keeps the pins current.

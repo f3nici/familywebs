@@ -13,7 +13,7 @@ import { parseDate } from './dates.js';
 // small archive that unpacks to gigabytes from freezing the page.
 const MAX_TREE_BYTES = 50 * 1024 * 1024;
 
-const isTreeFile = (name) => name === 'family_tree.json' || name.endsWith('/family_tree.json');
+const isTreeFile = name => name === 'family_tree.json' || name.endsWith('/family_tree.json');
 
 /** True when the bytes start like a ZIP archive. */
 export function looksLikeZip(bytes) {
@@ -29,7 +29,7 @@ export function readFbft(buffer) {
     let files;
     try {
         files = unzipSync(bytes, {
-            filter: (file) => isTreeFile(file.name) && file.originalSize <= MAX_TREE_BYTES,
+            filter: file => isTreeFile(file.name) && file.originalSize <= MAX_TREE_BYTES,
         });
     } catch {
         throw new TreeFormatError('This .fbft archive could not be opened. It may be damaged.');

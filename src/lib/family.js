@@ -73,19 +73,22 @@ export function buildFamilyMaps(tree) {
     return { parentsOf, childrenOf, partnersOf };
 }
 
-const ordinal = (n) => {
+const ordinal = n => {
     const tens = n % 100;
     if (tens >= 11 && tens <= 13) return `${n}th`;
     switch (n % 10) {
-        case 1: return `${n}st`;
-        case 2: return `${n}nd`;
-        case 3: return `${n}rd`;
-        default: return `${n}th`;
+        case 1:
+            return `${n}st`;
+        case 2:
+            return `${n}nd`;
+        case 3:
+            return `${n}rd`;
+        default:
+            return `${n}th`;
     }
 };
 
-const gendered = (gender, male, female, either) =>
-    gender === 'MALE' ? male : gender === 'FEMALE' ? female : either;
+const gendered = (gender, male, female, either) => (gender === 'MALE' ? male : gender === 'FEMALE' ? female : either);
 
 /**
  * What `toPersonId` is to `fromPersonId`, in words ("Parent", "Aunt",
@@ -139,7 +142,7 @@ export function calculateRelationship(fromPersonId, toPersonId, tree, maps = bui
     let best = null;
     fromAncestors.forEach((fromGen, id) => {
         const toGen = toAncestors.get(id);
-        if (toGen === undefined || fromGen === 0 && toGen === 0) return;
+        if (toGen === undefined || (fromGen === 0 && toGen === 0)) return;
         if (!best || fromGen + toGen < best.fromGen + best.toGen) best = { fromGen, toGen };
     });
 
@@ -177,9 +180,7 @@ export function calculateRelationship(fromPersonId, toPersonId, tree, maps = bui
         }
         const degree = Math.min(fromGen, toGen) - 1;
         const removed = Math.abs(fromGen - toGen);
-        return removed === 0
-            ? `${ordinal(degree)} Cousin`
-            : `${ordinal(degree)} Cousin ${removed}x Removed`;
+        return removed === 0 ? `${ordinal(degree)} Cousin` : `${ordinal(degree)} Cousin ${removed}x Removed`;
     }
 
     for (const partnerId of partnersOf.get(fromPersonId) || []) {

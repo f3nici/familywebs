@@ -13,3 +13,9 @@ README.md
 CHANGELOG.md
 docs
 family.json
+docker-compose.build.yml
+.env.example
+STANDARDS.md
+CLAUDE.md
+SECURITY.md
+COMMERCIAL-LICENCE.md

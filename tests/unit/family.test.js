@@ -9,12 +9,20 @@ const person = (name, gender) => ({ name, surname: 'Test', gender });
 // 3 + 13 (second partner) -> 14 (half sibling of 6 and 7).
 const tree = {
     people: {
-        1: person('Grandpa', 'MALE'), 2: person('Grandma', 'FEMALE'),
-        3: person('Dad', 'MALE'), 4: person('Aunty', 'FEMALE'),
-        5: person('Mum', 'FEMALE'), 6: person('Me', 'MALE'), 7: person('Sis', 'FEMALE'),
-        8: person('Uncle by marriage', 'MALE'), 9: person('Cousin', 'FEMALE'),
-        10: person('Wife', 'FEMALE'), 11: person('Son', 'MALE'), 12: person('Cousin kid', 'FEMALE'),
-        13: person('Dad second partner', 'FEMALE'), 14: person('Half bro', 'MALE'),
+        1: person('Grandpa', 'MALE'),
+        2: person('Grandma', 'FEMALE'),
+        3: person('Dad', 'MALE'),
+        4: person('Aunty', 'FEMALE'),
+        5: person('Mum', 'FEMALE'),
+        6: person('Me', 'MALE'),
+        7: person('Sis', 'FEMALE'),
+        8: person('Uncle by marriage', 'MALE'),
+        9: person('Cousin', 'FEMALE'),
+        10: person('Wife', 'FEMALE'),
+        11: person('Son', 'MALE'),
+        12: person('Cousin kid', 'FEMALE'),
+        13: person('Dad second partner', 'FEMALE'),
+        14: person('Half bro', 'MALE'),
     },
     mariages: [
         ['1', '2', '3', '4'],
@@ -26,7 +34,7 @@ const tree = {
     ],
 };
 
-const rel = (to) => calculateRelationship('6', to, tree);
+const rel = to => calculateRelationship('6', to, tree);
 
 describe('calculateRelationship from "Me"', () => {
     test.each([
@@ -45,7 +53,7 @@ describe('calculateRelationship from "Me"', () => {
         expect(rel(to)).toBe(expected);
     });
 
-    test('niece or nephew follows the other person\'s gender', () => {
+    test("niece or nephew follows the other person's gender", () => {
         // From Aunty (4): Me (6) is her nephew, Sis (7) her niece.
         expect(calculateRelationship('4', '6', tree)).toBe('Nephew');
         expect(calculateRelationship('4', '7', tree)).toBe('Niece');

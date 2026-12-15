@@ -4,44 +4,44 @@
 :root {
     color-scheme: light;
 
-    --bg-primary: #F7F6F3;
-    --bg-secondary: #EFEDE8;
-    --bg-card: #FFFFFF;
-    --bg-hover: #F3F1ED;
-    --bg-selected: #E3F2F1;
-    --bg-warning: #FBF3E4;
+    --bg-primary: #f7f6f3;
+    --bg-secondary: #efede8;
+    --bg-card: #ffffff;
+    --bg-hover: #f3f1ed;
+    --bg-selected: #e3f2f1;
+    --bg-warning: #fbf3e4;
 
-    --text-primary: #1C1B19;
-    --text-secondary: #5B5852;
-    --text-muted: #8A867E;
-    --text-on-primary: #FFFFFF;
-    --text-warning: #8A5A12;
+    --text-primary: #1c1b19;
+    --text-secondary: #5b5852;
+    --text-muted: #8a867e;
+    --text-on-primary: #ffffff;
+    --text-warning: #8a5a12;
 
-    --primary: #0F6E6E;
-    --primary-hover: #0B5757;
-    --primary-subtle: #E3F2F1;
-    --accent-warm: #0F6E6E;
-    --danger: #B42318;
-    --danger-subtle: #FDECEA;
+    --primary: #0f6e6e;
+    --primary-hover: #0b5757;
+    --primary-subtle: #e3f2f1;
+    --accent-warm: #0f6e6e;
+    --danger: #b42318;
+    --danger-subtle: #fdecea;
 
-    --border-subtle: #E2E0DA;
-    --border-strong: #CFCCC4;
+    --border-subtle: #e2e0da;
+    --border-strong: #cfccc4;
     --focus-ring: 0 0 0 3px rgba(15, 110, 110, 0.28);
 
-    --line-partner: #0F6E6E;
-    --line-child: #9C978D;
-    --line-highlight: #0F6E6E;
-    --canvas-dot: #D9D6CF;
-    --minimap-node: #CFCCC4;
+    --line-partner: #0f6e6e;
+    --line-child: #9c978d;
+    --line-highlight: #0f6e6e;
+    --canvas-dot: #d9d6cf;
+    --minimap-node: #cfccc4;
     --minimap-mask: rgba(247, 246, 243, 0.65);
     --selection-fill: rgba(15, 110, 110, 0.08);
 
-    --avatar-male-bg: #E1ECF7;
-    --avatar-male-fg: #2C5A8C;
-    --avatar-female-bg: #F7E4EB;
-    --avatar-female-fg: #973C5E;
-    --avatar-other-bg: #ECE8F5;
-    --avatar-other-fg: #5B4E8C;
+    --avatar-male-bg: #e1ecf7;
+    --avatar-male-fg: #2c5a8c;
+    --avatar-female-bg: #f7e4eb;
+    --avatar-female-fg: #973c5e;
+    --avatar-other-bg: #ece8f5;
+    --avatar-other-fg: #5b4e8c;
 
     --shadow-xs: 0 1px 2px rgba(28, 27, 25, 0.06);
     --shadow-soft: 0 1px 2px rgba(28, 27, 25, 0.06), 0 2px 8px rgba(28, 27, 25, 0.05);
@@ -58,47 +58,47 @@
     --header-height: 56px;
 }
 
-[data-theme="dark"] {
+[data-theme='dark'] {
     color-scheme: dark;
 
     --bg-primary: #141311;
-    --bg-secondary: #1A1917;
-    --bg-card: #1E1D1B;
+    --bg-secondary: #1a1917;
+    --bg-card: #1e1d1b;
     --bg-hover: #262522;
-    --bg-selected: #12312F;
-    --bg-warning: #2E2412;
+    --bg-selected: #12312f;
+    --bg-warning: #2e2412;
 
-    --text-primary: #F2F0EB;
-    --text-secondary: #B0ADA6;
-    --text-muted: #85827B;
-    --text-on-primary: #0B1F1E;
-    --text-warning: #E9B866;
+    --text-primary: #f2f0eb;
+    --text-secondary: #b0ada6;
+    --text-muted: #85827b;
+    --text-on-primary: #0b1f1e;
+    --text-warning: #e9b866;
 
-    --primary: #4FC4C0;
-    --primary-hover: #6FD3CF;
-    --primary-subtle: #12312F;
-    --accent-warm: #4FC4C0;
-    --danger: #F97066;
-    --danger-subtle: #3A1A17;
+    --primary: #4fc4c0;
+    --primary-hover: #6fd3cf;
+    --primary-subtle: #12312f;
+    --accent-warm: #4fc4c0;
+    --danger: #f97066;
+    --danger-subtle: #3a1a17;
 
-    --border-subtle: #33312D;
-    --border-strong: #45423D;
+    --border-subtle: #33312d;
+    --border-strong: #45423d;
     --focus-ring: 0 0 0 3px rgba(79, 196, 192, 0.32);
 
-    --line-partner: #4FC4C0;
-    --line-child: #6E6A62;
-    --line-highlight: #4FC4C0;
-    --canvas-dot: #2B2926;
-    --minimap-node: #45423D;
+    --line-partner: #4fc4c0;
+    --line-child: #6e6a62;
+    --line-highlight: #4fc4c0;
+    --canvas-dot: #2b2926;
+    --minimap-node: #45423d;
     --minimap-mask: rgba(20, 19, 17, 0.65);
     --selection-fill: rgba(79, 196, 192, 0.1);
 
-    --avatar-male-bg: #1C2D40;
-    --avatar-male-fg: #9CC1E8;
-    --avatar-female-bg: #3A2230;
-    --avatar-female-fg: #EBA9C2;
-    --avatar-other-bg: #2A2540;
-    --avatar-other-fg: #C1B6EA;
+    --avatar-male-bg: #1c2d40;
+    --avatar-male-fg: #9cc1e8;
+    --avatar-female-bg: #3a2230;
+    --avatar-female-fg: #eba9c2;
+    --avatar-other-bg: #2a2540;
+    --avatar-other-fg: #c1b6ea;
 
     --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
     --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.25);
@@ -116,7 +116,9 @@
     box-sizing: border-box;
 }
 
-html, body, #root {
+html,
+body,
+#root {
     height: 100%;
     width: 100%;
 }
@@ -132,7 +134,10 @@ body {
     font-feature-settings: 'cv11', 'ss01';
 }
 
-button, input, select, textarea {
+button,
+input,
+select,
+textarea {
     font: inherit;
     color: inherit;
 }
@@ -148,7 +153,7 @@ button, input, select, textarea {
     box-shadow: var(--focus-ring);
 }
 
-[role="button"]:focus-visible {
+[role='button']:focus-visible {
     outline: 2px solid var(--primary);
     outline-offset: 2px;
     box-shadow: none;
@@ -161,27 +166,49 @@ button, input, select, textarea {
 }
 
 @keyframes spin {
-    to { transform: rotate(360deg); }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 @keyframes fadeIn {
-    from { opacity: 0; }
-    to { opacity: 1; }
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
 }
 
 @keyframes slideIn {
-    from { opacity: 0; transform: translateX(12px); }
-    to { opacity: 1; transform: translateX(0); }
+    from {
+        opacity: 0;
+        transform: translateX(12px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
 }
 
 @keyframes popIn {
-    from { opacity: 0; transform: translateY(8px) scale(0.98); }
-    to { opacity: 1; transform: translateY(0) scale(1); }
+    from {
+        opacity: 0;
+        transform: translateY(8px) scale(0.98);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
 }
 
 @keyframes sheetUp {
-    from { transform: translateY(100%); }
-    to { transform: translateY(0); }
+    from {
+        transform: translateY(100%);
+    }
+    to {
+        transform: translateY(0);
+    }
 }
 
 .slide-in {
@@ -307,7 +334,9 @@ button, input, select, textarea {
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
-    transition: background 0.15s ease, color 0.15s ease;
+    transition:
+        background 0.15s ease,
+        color 0.15s ease;
 }
 
 .view-tab:hover {
@@ -320,7 +349,7 @@ button, input, select, textarea {
     box-shadow: var(--shadow-xs);
 }
 
-[data-theme="dark"] .view-tab.active {
+[data-theme='dark'] .view-tab.active {
     background: var(--bg-hover);
 }
 
@@ -366,7 +395,7 @@ button, input, select, textarea {
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #FFFFFF;
+    background: #ffffff;
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
     transition: transform 0.2s ease;
 }
@@ -432,7 +461,11 @@ button, input, select, textarea {
     white-space: nowrap;
     cursor: pointer;
     text-decoration: none;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease,
+        color 0.15s ease,
+        box-shadow 0.15s ease;
 }
 
 .btn:disabled {
@@ -474,12 +507,12 @@ button, input, select, textarea {
 
 .btn-danger {
     background: var(--danger);
-    color: #FFFFFF;
+    color: #ffffff;
     box-shadow: var(--shadow-xs);
 }
 
-[data-theme="dark"] .btn-danger {
-    color: #1E0B09;
+[data-theme='dark'] .btn-danger {
+    color: #1e0b09;
 }
 
 .btn-danger:hover:not(:disabled) {
@@ -587,7 +620,9 @@ button, input, select, textarea {
     background: var(--bg-primary);
     color: var(--text-primary);
     font-size: 14px;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
 }
 
 .search-input::placeholder {
@@ -628,7 +663,7 @@ button, input, select, textarea {
     color: var(--primary);
 }
 
-[data-theme="dark"] .person-item.selected .person-name {
+[data-theme='dark'] .person-item.selected .person-name {
     color: var(--text-primary);
 }
 
@@ -961,7 +996,9 @@ button, input, select, textarea {
     border: 1px solid var(--border-subtle);
     border-radius: 8px;
     cursor: pointer;
-    transition: background 0.12s ease, border-color 0.12s ease;
+    transition:
+        background 0.12s ease,
+        border-color 0.12s ease;
 }
 
 .relationship-item:hover {
@@ -1031,7 +1068,9 @@ button, input, select, textarea {
     background: var(--bg-card);
     color: var(--text-primary);
     font-size: 14px;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
 }
 
 .form-input::placeholder {
@@ -1077,11 +1116,11 @@ select.form-input[multiple] option {
     resize: vertical;
 }
 
-.form-input[type="date"] {
+.form-input[type='date'] {
     padding-right: 8px;
 }
 
-input[type="checkbox"] {
+input[type='checkbox'] {
     width: 16px;
     height: 16px;
     accent-color: var(--primary);
@@ -1153,7 +1192,7 @@ input[type="checkbox"] {
     border-radius: 0 0 var(--radius-lg) var(--radius-lg);
 }
 
-.modal-body label:has(> input[type="checkbox"]):hover {
+.modal-body label:has(> input[type='checkbox']):hover {
     background: var(--bg-hover) !important;
 }
 
@@ -1448,7 +1487,9 @@ input[type="checkbox"] {
     color: var(--text-secondary);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: background 0.12s ease, color 0.12s ease;
+    transition:
+        background 0.12s ease,
+        color 0.12s ease;
 }
 
 .gen-control-btn:hover {
@@ -1498,7 +1539,9 @@ input[type="checkbox"] {
     font-size: 13px;
     font-weight: 500;
     cursor: pointer;
-    transition: background 0.12s ease, border-color 0.12s ease;
+    transition:
+        background 0.12s ease,
+        border-color 0.12s ease;
 }
 
 .organize-btn:hover:not(:disabled) {
@@ -1580,7 +1623,9 @@ input[type="checkbox"] {
     z-index: 2;
     cursor: grab;
     user-select: none;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
 }
 
 .gen-person-card:active {
@@ -1595,7 +1640,9 @@ input[type="checkbox"] {
 .gen-person-card.selected,
 .react-flow-person-node.selected {
     border-color: var(--primary);
-    box-shadow: 0 0 0 3px var(--primary-subtle), var(--shadow-hover);
+    box-shadow:
+        0 0 0 3px var(--primary-subtle),
+        var(--shadow-hover);
 }
 
 .gen-person-card.multi-selected {
@@ -1939,7 +1986,9 @@ input[type="checkbox"] {
         width: 86%;
         max-width: 340px;
         transform: translateX(-100%);
-        transition: transform 0.25s ease, box-shadow 0.25s ease;
+        transition:
+            transform 0.25s ease,
+            box-shadow 0.25s ease;
     }
 
     .sidebar.mobile-open {
@@ -2112,8 +2161,8 @@ input[type="checkbox"] {
 }
 
 /* The logo artwork is dark green, so give it a light tile in the dark theme */
-[data-theme="dark"] .brand-logo,
-[data-theme="dark"] .welcome-logo {
-    background: #E3F2F1;
+[data-theme='dark'] .brand-logo,
+[data-theme='dark'] .welcome-logo {
+    background: #e3f2f1;
     padding: 3px;
 }

@@ -1,9 +1,16 @@
 // Small helpers for showing a person.
 
 export function getInitials(name) {
-    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    const parts = String(name || '')
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
     if (parts.length === 0) return '?';
-    return parts.map(part => Array.from(part)[0]).join('').toUpperCase().slice(0, 2);
+    return parts
+        .map(part => Array.from(part)[0])
+        .join('')
+        .toUpperCase()
+        .slice(0, 2);
 }
 
 /** "First Last", leaving out whatever is missing. */
@@ -43,7 +50,7 @@ export function findEvent(person, type) {
  * keyboard. Keys pressed on a button inside the element are left to that button.
  */
 export function onActivateKey(handler) {
-    return (event) => {
+    return event => {
         if (event.target !== event.currentTarget) return;
         if (event.key === 'Enter' || event.key === ' ') {
             event.preventDefault();
