@@ -16,14 +16,7 @@ import {
 import { relationshipsToHome } from './lib/family.js';
 import { looksLikeZip, readFbft, writeFbft } from './lib/fbft.js';
 import { fullName, searchText } from './lib/people.js';
-import {
-    createEmptyTree,
-    fileNameFor,
-    nextPersonId,
-    normalizeTree,
-    parseTreeJson,
-    serializeTree,
-} from './lib/tree.js';
+import { createEmptyTree, fileNameFor, nextPersonId, normalizeTree, parseTreeJson, serializeTree } from './lib/tree.js';
 
 const STORAGE_KEY = 'familyTreeData';
 const THEME_KEY = 'familyTreeTheme';
@@ -139,24 +132,29 @@ export default function App() {
                 setLoadError(error.message || String(error));
                 setMode('error');
             });
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     /** The layout of whichever view is showing, merged into the tree's saved layout. */
-    const captureViewState = useCallback((tree) => {
-        const viewState = { ...(tree?.viewState || {}) };
-        if (viewMode === 'web' && getNodePositionsRef.current) {
-            const nodes = getNodePositionsRef.current();
-            if (Array.isArray(nodes) && nodes.length > 0) {
-                viewState.nodes = nodes.map(node => ({ id: node.id, x: node.position.x, y: node.position.y }));
+    const captureViewState = useCallback(
+        tree => {
+            const viewState = { ...(tree?.viewState || {}) };
+            if (viewMode === 'web' && getNodePositionsRef.current) {
+                const nodes = getNodePositionsRef.current();
+                if (Array.isArray(nodes) && nodes.length > 0) {
+                    viewState.nodes = nodes.map(node => ({ id: node.id, x: node.position.x, y: node.position.y }));
+                }
             }
-        }
-        if (viewMode === 'generational' && getGenerationalViewStateRef.current) {
-            const generational = getGenerationalViewStateRef.current();
-            if (generational) viewState.generationalView = generational;
-        }
-        return viewState;
-    }, [viewMode]);
+            if (viewMode === 'generational' && getGenerationalViewStateRef.current) {
+                const generational = getGenerationalViewStateRef.current();
+                if (generational) viewState.generationalView = generational;
+            }
+            return viewState;
+        },
+        [viewMode],
+    );
 
     // Save to this browser as you work (never for a shared, read-only tree).
     useEffect(() => {
@@ -191,7 +189,7 @@ export default function App() {
 
     useEffect(() => {
         if (!showActionsMenu) return undefined;
-        const close = (event) => {
+        const close = event => {
             if (event.type === 'keydown' && event.key !== 'Escape') return;
             if (event.type === 'pointerdown' && event.target.closest?.('.header-actions, .actions-menu-button')) return;
             setShowActionsMenu(false);
@@ -206,7 +204,7 @@ export default function App() {
 
     useEffect(() => {
         if (!showExportMenu) return undefined;
-        const close = (event) => {
+        const close = event => {
             if (event.type === 'keydown' && event.key !== 'Escape') return;
             if (event.type === 'pointerdown' && event.target.closest?.('.export-menu-container')) return;
             setShowExportMenu(false);
@@ -227,8 +225,7 @@ export default function App() {
         return Object.entries(treeData.people).filter(([, person]) => searchText(person).includes(query));
     }, [treeData, searchQuery]);
 
-
-    const openTree = (tree) => {
+    const openTree = tree => {
         getNodePositionsRef.current = null;
         getGenerationalViewStateRef.current = null;
         setSelectedNodes(new Set());
@@ -237,7 +234,7 @@ export default function App() {
         setTreeData(tree);
     };
 
-    const switchView = (nextMode) => {
+    const switchView = nextMode => {
         if (nextMode === viewMode || !treeData) {
             setViewMode(nextMode);
             return;
@@ -247,7 +244,7 @@ export default function App() {
         setViewMode(nextMode);
     };
 
-    const handleFileUpload = async (event) => {
+    const handleFileUpload = async event => {
         const input = event.target;
         const file = input.files?.[0];
         input.value = '';
@@ -257,11 +254,14 @@ export default function App() {
                 throw new Error('This file is too large to be a family tree (over 50 MB).');
             }
             const bytes = new Uint8Array(await file.arrayBuffer());
-            const tree = looksLikeZip(bytes)
-                ? readFbft(bytes)
-                : parseTreeJson(new TextDecoder().decode(bytes));
-            if (treeData && Object.keys(treeData.people).length > 0
-                && !window.confirm('Importing replaces the tree saved in this browser. Export it first if you want to keep it. Continue?')) {
+            const tree = looksLikeZip(bytes) ? readFbft(bytes) : parseTreeJson(new TextDecoder().decode(bytes));
+            if (
+                treeData &&
+                Object.keys(treeData.people).length > 0 &&
+                !window.confirm(
+                    'Importing replaces the tree saved in this browser. Export it first if you want to keep it. Continue?',
+                )
+            ) {
                 return;
             }
             openTree(tree);
@@ -270,13 +270,16 @@ export default function App() {
         }
     };
 
-    const handleExport = (format) => {
+    const handleExport = format => {
         setShowExportMenu(false);
         setShowActionsMenu(false);
         if (!treeData) return;
         const viewState = captureViewState(treeData);
         if (format === 'fbft') {
-            downloadBlob(new Blob([writeFbft(treeData, viewState)], { type: 'application/zip' }), fileNameFor(treeData, 'fbft'));
+            downloadBlob(
+                new Blob([writeFbft(treeData, viewState)], { type: 'application/zip' }),
+                fileNameFor(treeData, 'fbft'),
+            );
         } else {
             const json = JSON.stringify(serializeTree(treeData, viewState), null, 2);
             downloadBlob(new Blob([json], { type: 'application/json' }), fileNameFor(treeData, 'json'));
@@ -294,12 +297,12 @@ export default function App() {
             updatedAt: now(),
             people: {
                 ...prev.people,
-                [personId]: { ...updatedPerson, updatedAt: now() }
-            }
+                [personId]: { ...updatedPerson, updatedAt: now() },
+            },
         }));
     };
 
-    const handleAddPerson = (person) => {
+    const handleAddPerson = person => {
         const newId = nextPersonId(treeData.people);
         const stamp = now();
         setTreeData(prev => ({
@@ -307,8 +310,8 @@ export default function App() {
             updatedAt: stamp,
             people: {
                 ...prev.people,
-                [newId]: { ...person, createdAt: stamp, updatedAt: stamp }
-            }
+                [newId]: { ...person, createdAt: stamp, updatedAt: stamp },
+            },
         }));
         setSelectedPerson(newId);
     };
@@ -317,11 +320,11 @@ export default function App() {
         setTreeData(prev => ({
             ...prev,
             updatedAt: now(),
-            mariages: [...prev.mariages, [spouse1Id, spouse2Id ?? null, ...children]]
+            mariages: [...prev.mariages, [spouse1Id, spouse2Id ?? null, ...children]],
         }));
     };
 
-    const handleDeletePerson = (personId) => {
+    const handleDeletePerson = personId => {
         if (!window.confirm('Are you sure you want to delete this person?')) return;
 
         setTreeData(prev => {
@@ -344,7 +347,7 @@ export default function App() {
                 updatedAt: now(),
                 homePerson: prev.homePerson === personId ? null : prev.homePerson,
                 people,
-                mariages
+                mariages,
             };
         });
 
@@ -361,24 +364,24 @@ export default function App() {
         });
     };
 
-    const handleDeleteRelationship = (relationshipIndex) => {
+    const handleDeleteRelationship = relationshipIndex => {
         if (!window.confirm('Are you sure you want to delete this relationship?')) return;
         setTreeData(prev => ({
             ...prev,
             updatedAt: now(),
-            mariages: prev.mariages.filter((_, index) => index !== relationshipIndex)
+            mariages: prev.mariages.filter((_, index) => index !== relationshipIndex),
         }));
     };
 
-    const handleSetHomePerson = (personId) => {
+    const handleSetHomePerson = personId => {
         setTreeData(prev => ({
             ...prev,
             ...(readOnly ? {} : { updatedAt: now() }),
-            homePerson: personId === prev.homePerson ? null : personId
+            homePerson: personId === prev.homePerson ? null : personId,
         }));
     };
 
-    const selectPerson = (id) => {
+    const selectPerson = id => {
         setSelectedPerson(id);
         setShowMobileDetailPanel(true);
     };
@@ -413,8 +416,8 @@ export default function App() {
                     <img className="welcome-logo" src={logoUrl} alt="" />
                     <h1 className="welcome-title">Family Webs</h1>
                     <p className="welcome-subtitle">
-                        Build an interactive family tree that keeps up with real families:
-                        remarriages, half-siblings and step-families included.
+                        Build an interactive family tree that keeps up with real families: remarriages, half-siblings
+                        and step-families included.
                     </p>
                     <div className="welcome-actions">
                         <button className="btn btn-primary" onClick={handleNewTree}>
@@ -424,12 +427,14 @@ export default function App() {
                             {Icons.upload} Import a Tree
                         </button>
                     </div>
-                    <p className="welcome-hint">Opens Family Webs .json files and FamilyBushes .fbft files. Your tree stays in this browser.</p>
+                    <p className="welcome-hint">
+                        Opens Family Webs .json files and FamilyBushes .fbft files. Your tree stays in this browser.
+                    </p>
                     <input
                         ref={fileInputRef}
                         type="file"
                         accept=".json,.fbft,application/json"
-                        style={{display: 'none'}}
+                        style={{ display: 'none' }}
                         onChange={handleFileUpload}
                     />
                 </div>
@@ -491,7 +496,9 @@ export default function App() {
 
                 {!readOnly && (
                     <div className="toggle-container">
-                        <span className="toggle-label" id="edit-mode-label">Editing</span>
+                        <span className="toggle-label" id="edit-mode-label">
+                            Editing
+                        </span>
                         <button
                             type="button"
                             role="switch"
@@ -523,7 +530,11 @@ export default function App() {
                                 }
                                 setShowActionsMenu(false);
                             }}
-                            title={isMultiSelectMode ? 'Stop selecting several people' : 'Drag a box to select and move several people'}
+                            title={
+                                isMultiSelectMode
+                                    ? 'Stop selecting several people'
+                                    : 'Drag a box to select and move several people'
+                            }
                             aria-pressed={isMultiSelectMode}
                         >
                             {Icons.multiSelect} {isMultiSelectMode ? 'Done selecting' : 'Select'}
@@ -543,11 +554,19 @@ export default function App() {
                                 </button>
                                 {showExportMenu && (
                                     <div className="export-menu" role="menu">
-                                        <button role="menuitem" className="export-menu-item" onClick={() => handleExport('json')}>
+                                        <button
+                                            role="menuitem"
+                                            className="export-menu-item"
+                                            onClick={() => handleExport('json')}
+                                        >
                                             <strong>Family Webs (.json)</strong>
                                             <span>Everything, including positions</span>
                                         </button>
-                                        <button role="menuitem" className="export-menu-item" onClick={() => handleExport('fbft')}>
+                                        <button
+                                            role="menuitem"
+                                            className="export-menu-item"
+                                            onClick={() => handleExport('fbft')}
+                                        >
                                             <strong>FamilyBushes (.fbft)</strong>
                                             <span>For opening in FamilyBushes</span>
                                         </button>
@@ -567,7 +586,7 @@ export default function App() {
                                 ref={fileInputRef}
                                 type="file"
                                 accept=".json,.fbft,application/json"
-                                style={{display: 'none'}}
+                                style={{ display: 'none' }}
                                 onChange={handleFileUpload}
                             />
                         </>
@@ -590,7 +609,7 @@ export default function App() {
 
                     <button
                         className="btn btn-ghost btn-icon-only"
-                        onClick={() => setTheme(prev => prev === 'light' ? 'dark' : 'light')}
+                        onClick={() => setTheme(prev => (prev === 'light' ? 'dark' : 'light'))}
                         title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
                         aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
                     >
@@ -624,7 +643,7 @@ export default function App() {
                                 placeholder="Search people"
                                 aria-label="Search people"
                                 value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
+                                onChange={e => setSearchQuery(e.target.value)}
                             />
                         </div>
                     </div>
@@ -636,7 +655,7 @@ export default function App() {
                                 person={person}
                                 personId={personId}
                                 isSelected={selectedPerson === personId}
-                                onClick={(id) => {
+                                onClick={id => {
                                     selectPerson(id);
                                     setShowMobileMenu(false);
                                 }}
@@ -647,7 +666,7 @@ export default function App() {
                         ))}
 
                         {filteredPeople.length === 0 && (
-                            <div className="empty-state" style={{padding: '40px 20px'}}>
+                            <div className="empty-state" style={{ padding: '40px 20px' }}>
                                 <div className="empty-icon">{Icons.person}</div>
                                 <p className="empty-text">
                                     {searchQuery ? 'No people match your search' : 'No family members yet'}
@@ -665,11 +684,17 @@ export default function App() {
                                 <button className="btn btn-secondary" onClick={() => setShowAddMarriageModal(true)}>
                                     {Icons.marriage} Add relationship
                                 </button>
-                                <button className="btn btn-secondary" onClick={() => setShowEditRelationshipModal(true)}>
+                                <button
+                                    className="btn btn-secondary"
+                                    onClick={() => setShowEditRelationshipModal(true)}
+                                >
                                     {Icons.edit} Edit relationship
                                 </button>
                             </div>
-                            <button className="btn btn-ghost btn-danger-text btn-block" onClick={() => setShowDeletePersonModal(true)}>
+                            <button
+                                className="btn btn-ghost btn-danger-text btn-block"
+                                onClick={() => setShowDeletePersonModal(true)}
+                            >
                                 {Icons.trash} Delete person
                             </button>
                         </div>
@@ -714,7 +739,7 @@ export default function App() {
                                     {canEdit && (
                                         <button
                                             className="btn btn-primary"
-                                            style={{marginTop: '24px'}}
+                                            style={{ marginTop: '24px' }}
                                             onClick={() => setShowAddPersonModal(true)}
                                         >
                                             {Icons.plus} Add the first person
@@ -834,11 +859,7 @@ export default function App() {
                     />
                 </>
             )}
-            <HelpModal
-                isOpen={showHelpModal}
-                onClose={() => setShowHelpModal(false)}
-                readOnly={readOnly}
-            />
+            <HelpModal isOpen={showHelpModal} onClose={() => setShowHelpModal(false)} readOnly={readOnly} />
         </div>
     );
 }

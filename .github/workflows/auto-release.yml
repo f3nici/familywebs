@@ -1,10 +1,10 @@
 # Auto release: publishes the GitHub release and the version image by itself.
 #
-# Every time Build & publish Docker image goes green on main, this reads the app's version
+# Every time CI goes green on main, this reads the app's version
 # from package.json. If that version has no tag yet, it tags the tested commit
 # X.Y.Z, publishes the release (notes from that version's section of
 # CHANGELOG.md where it has one, then GitHub's list of merged pull requests) and starts
-# docker-image.yml to build and push the version image (X.Y.Z, X.Y and X) and move latest.
+# release.yml to build and push the version image (X.Y.Z, X.Y and X) and move latest.
 #
 # So a release is just: bump the version (and CHANGELOG.md) in a pull request
 # and merge it. A merge that leaves the version as it is publishes nothing new.
@@ -22,7 +22,7 @@ name: Auto release
 
 on:
   workflow_run:
-    workflows: ['Build & publish Docker image']
+    workflows: ['CI']
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -122,11 +122,11 @@ jobs:
           echo "Published release $tag at $SHA."
 
           # Build and push the version image from the new tag.
-          gh workflow run docker-image.yml --ref "$tag" -f tag="$version" -f latest="$latest"
-          echo "Started docker-image.yml for $tag."
+          gh workflow run release.yml --ref "$tag" -f tag="$version" -f latest="$latest"
+          echo "Started release.yml for $tag."
 
           {
             echo "## Released $tag"
             echo
-            echo "Commit \`$SHA\`. The image build (docker-image.yml) was started for \`$tag\`."
+            echo "Commit \`$SHA\`. The image build (release.yml) was started for \`$tag\`."
           } >> "$GITHUB_STEP_SUMMARY"

@@ -32,7 +32,7 @@ FROM nginxinc/nginx-unprivileged:1.31-alpine-slim@sha256:a8cb0f33d51fa107c96fd2b
 LABEL org.opencontainers.image.title="Familywebs" \
       org.opencontainers.image.description="Interactive family tree app, served by nginx." \
       org.opencontainers.image.source="https://github.com/f3nici/familywebs" \
-      org.opencontainers.image.licenses="UNLICENSED"
+      org.opencontainers.image.licenses="PolyForm-Noncommercial-1.0.0"
 
 USER root
 

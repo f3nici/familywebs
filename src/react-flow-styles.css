@@ -36,7 +36,9 @@
     box-shadow: var(--shadow-soft);
     text-align: center;
     cursor: pointer;
-    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    transition:
+        border-color 0.15s ease,
+        box-shadow 0.15s ease;
 }
 
 .react-flow-person-node:hover {
@@ -109,7 +111,9 @@
     fill: none;
     stroke-linecap: round;
     stroke-linejoin: round;
-    transition: opacity 0.15s ease, stroke-width 0.15s ease;
+    transition:
+        opacity 0.15s ease,
+        stroke-width 0.15s ease;
 }
 
 .react-flow-edge-path.marriage-edge {

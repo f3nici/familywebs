@@ -1,0 +1,264 @@
+name: Release
+
+# Publishes a release's image: re-runs the checks on the tagged commit, builds,
+# smoke tests and scans it, then pushes :1.2.3, :1.2, :1 and moves :latest on
+# ghcr.io/f3nici/familywebs. A pre-release pushes its version only.
+#
+#   release published -> on GitHub's website (tag 1.2.3 or v1.2.3 on main).
+#                        Blank release notes are filled in from that
+#                        version's section of CHANGELOG.md.
+#   started by hand   -> Actions > Release > Run workflow with a version, to
+#                        rebuild a release whose run failed. Auto release
+#                        starts it this way too.
+#
+# The tag must match package.json, so the image is the version it says.
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Version to publish, e.g. 1.0.0 (a leading v is dropped)'
+        required: true
+        type: string
+      latest:
+        description: 'Also move latest to this release'
+        required: false
+        default: true
+        type: boolean
+
+permissions: {}
+
+# Release runs wait their turn, so one release can't cancel its own publish.
+concurrency:
+  group: release-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  # The tag is typed by a person, so it is checked before it reaches a shell,
+  # a registry or a tag list.
+  plan:
+    name: Check the tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      ref: ${{ steps.plan.outputs.ref }}
+      version: ${{ steps.plan.outputs.version }}
+      latest: ${{ steps.plan.outputs.latest }}
+      major: ${{ steps.plan.outputs.major }}
+    steps:
+      - name: Work out the release
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_LATEST: ${{ inputs.latest }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = release ]; then
+            tag="$RELEASE_TAG"
+            latest=true
+            [ "$PRERELEASE" = true ] && latest=false
+          else
+            tag="$INPUT_TAG"
+            latest="$INPUT_LATEST"
+          fi
+          version="${tag#[vV]}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]{1,32})?$'; then
+            echo "::error::Refusing tag \"$tag\": use a version number such as 1.0.0 or v1.0.0."
+            exit 1
+          fi
+          # By hand, 1.0.0 and v1.0.0 both find the release, whichever its tag is.
+          if [ "$EVENT" = workflow_dispatch ]; then
+            tag=""
+            for t in "$version" "v$version" "V$version"; do
+              if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$t" --silent 2>/dev/null; then
+                tag="$t"; break
+              fi
+            done
+            if [ -z "$tag" ]; then
+              echo "::error::No tag $version or v$version in this repository."
+              exit 1
+            fi
+          fi
+          # A pre-release (1.1.0-rc.1) never moves latest, and 0.x or a
+          # pre-release gets no major-only tag.
+          case "$version" in *-*) latest=false ;; esac
+          major=true
+          case "$version" in 0.*|*-*) major=false ;; esac
+          {
+            echo "ref=refs/tags/$tag"
+            echo "version=$version"
+            echo "latest=$latest"
+            echo "major=$major"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.plan.outputs.ref }}
+          persist-credentials: false
+
+      - name: The tag matches package.json
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          have=$(node -p "require('./package.json').version")
+          if [ "$have" != "$VERSION" ]; then
+            echo "::error::Refusing $VERSION: that commit is Familywebs $have (package.json). Bump package.json and CHANGELOG.md on main first."
+            exit 1
+          fi
+
+  check:
+    name: Checks
+    needs: plan
+    permissions:
+      contents: read
+    uses: ./.github/workflows/checks.yml
+    with:
+      ref: ${{ needs.plan.outputs.ref }}
+
+  image:
+    name: Build, smoke test, scan and push
+    needs: [plan, check]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      attestations: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+          persist-credentials: false
+
+      - uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          tags: familywebs:release
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Smoke test
+        run: tests/smoke.sh familywebs:release
+
+      - name: Scan for known vulnerabilities
+        run: |
+          trivy() {
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
+              -v "$HOME/.cache/trivy:/root/.cache/trivy" \
+              aquasec/trivy:0.77.0 image --scanners vuln --no-progress "$@"
+          }
+          trivy --severity HIGH,CRITICAL familywebs:release
+          trivy --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet familywebs:release
+
+      - name: Log in to the GitHub registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # 1.2.3, 1.2, 1 and latest (a pre-release gets 1.2.3-rc.1 only).
+      # latest is only ever the line below, never added by the action.
+      - name: Tags
+        id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGE }}
+          flavor: latest=false
+          tags: |
+            type=semver,pattern={{version}},value=${{ needs.plan.outputs.version }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.plan.outputs.version }},enable=${{ !contains(needs.plan.outputs.version, '-') }}
+            type=semver,pattern={{major}},value=${{ needs.plan.outputs.version }},enable=${{ needs.plan.outputs.major == 'true' }}
+            type=raw,value=latest,enable=${{ needs.plan.outputs.latest == 'true' }}
+          labels: |
+            org.opencontainers.image.title=familywebs
+            org.opencontainers.image.description=Interactive family tree app, served by nginx.
+            org.opencontainers.image.version=${{ needs.plan.outputs.version }}
+            org.opencontainers.image.licenses=PolyForm-Noncommercial-1.0.0
+
+      - name: Push
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: true
+
+      - name: Attest
+        if: github.event.repository.visibility == 'public'
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+      - name: Summary
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          LATEST: ${{ needs.plan.outputs.latest }}
+        run: |
+          {
+            echo "## Published"
+            echo
+            echo "\`$IMAGE:$VERSION\` (latest moved: $LATEST)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  notes:
+    name: Fill in blank release notes
+    needs: [plan, image]
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.ref }}
+          persist-credentials: false
+
+      # A release published on the website is left as it is unless its notes
+      # are blank; then they come from this version's section of CHANGELOG.md.
+      - name: Fill in the notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          awk -v v="$VERSION" '
+            /^## \[/ { if (found) exit; if (index($0, "[" v "]")) { found = 1; next } }
+            found
+          ' CHANGELOG.md > notes.md
+          if ! grep -q '[^[:space:]]' notes.md; then
+            echo "CHANGELOG.md has no section for $VERSION; leaving the release as it is."
+            exit 0
+          fi
+          printf '\nImage: `ghcr.io/%s:%s`\n' "$GH_REPO" "$VERSION" >> notes.md
+          body=$(gh release view "$TAG" --json body --jq .body)
+          if [ -n "$(printf '%s' "$body" | tr -d '[:space:]')" ]; then
+            echo "Release $TAG already has notes; leaving them."
+          else
+            gh release edit "$TAG" --notes-file notes.md
+          fi

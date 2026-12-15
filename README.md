@@ -11,8 +11,6 @@
 
 ---
 
-## About
-
 **Family Webs** is a visual family tree builder inspired by [FamilyBushes](https://familybushes.com). It draws clean relationship maps and handles remarriages, step-families, half-siblings and single parents.
 
 It runs entirely in the browser. There is no backend and no account: your tree is saved in your own browser, and you export it to a file to keep a copy.
@@ -27,59 +25,19 @@ It runs entirely in the browser. There is no backend and no account: your tree i
 * **Autosave in the browser**, including where you've dragged people
 * Light and dark themes, keyboard accessible, works on phones
 
-## Quick start with Docker
+### Using the app
 
-The image is published to `ghcr.io/f3nici/familywebs` for `amd64` and `arm64`. `:latest` is the newest release; `:beta` is the newest build of `main` that passed its checks.
-
-```yaml
-services:
-  familywebs:
-    image: ghcr.io/f3nici/familywebs:latest
-    restart: unless-stopped
-    read_only: true
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    tmpfs:
-      - /tmp:uid=101,gid=101,mode=0700
-      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
-    ports:
-      - "8090:8080"
-    volumes:
-      # Share one tree read-only. Leave this out for the full editor.
-      - ./family.json:/var/www/html/family.json:ro
-```
-
-`docker compose up -d`, then open `http://localhost:8090`.
-
-* **With `family.json` mounted**, everyone sees that tree read-only: no editing, import or export. To make the file, open the editor, build or import your tree, choose **Export > Family Webs (.json)** and save it next to the compose file as `family.json`. Replace the file and reload the page to update it; no restart needed.
-* **Without it**, the app is the full editor, and each visitor's tree stays in their own browser.
-
-The container listens on port 8080 (set `PORT` to change it), runs nginx as a non-root user, and needs no writable filesystem beyond the two tmpfs mounts. It sends a strict Content Security Policy: the app loads nothing from other sites.
-
-> The older `viewonly` branch and its `alpine/git` + `nginx` compose file still work, but the image above replaces them.
-
-## Using the app
-
-### Starting a tree
+#### Starting a tree
 
 Choose **Create New Tree**, then **Add Person** and **Add Relationship**. A relationship joins two partners, or one parent on their own, and lists their children. Click anyone to see and edit their details.
 
-### Saving
-
-Your tree is saved in this browser as you work. It's lost if you clear browser data or switch browser or device, so use **Export** to keep a copy:
-
-* **Family Webs (.json):** everything, including where you've placed people. Best for backups.
-* **FamilyBushes (.fbft):** opens in FamilyBushes.
-
-**Import** opens either kind of file.
-
-### Moving trees between Family Webs and FamilyBushes
+#### Moving trees between Family Webs and FamilyBushes
 
 Family Webs uses FamilyBushes' tree format ([FBFT](https://familybushes.com/format/explain/fbft/)). A `.fbft` file is a zip holding `family_tree.json` plus any photos and attachments; Family Webs reads the tree and leaves the photos out. Its own `.json` export is that same `family_tree.json`, with a `viewState` section added for layout, so FamilyBushes data passes through Family Webs without losing fields.
 
 When saving a `.fbft`, Family Webs writes what FamilyBushes requires: full dates, events in date order, a child listed under one family only, and `MALE`, `FEMALE` or `UNKNOWN` as gender.
 
-### Format in brief
+#### Format in brief
 
 ```json
 {
@@ -102,6 +60,56 @@ When saving a `.fbft`, Family Webs writes what FamilyBushes requires: full dates
 
 `people` maps each id to a person. Each entry in `mariages` is `[partner, partner, child, child, …]`; either partner may be `null` for a single parent. Dates are `YYYY-MM-DD`, and a year on its own is written as `YYYY-01-01`.
 
+## Screenshots
+
+Try the [live demo](https://f3nici.github.io/familywebs).
+
+## Quick start (Docker Compose)
+
+The image is published to `ghcr.io/f3nici/familywebs` for `amd64` and `arm64`. `:latest` is the newest release; `:beta` is the newest build of `main` that passed its checks.
+
+```yaml
+services:
+  familywebs:
+    image: ghcr.io/f3nici/familywebs:latest
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:uid=101,gid=101,mode=0700
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
+    ports:
+      - "8090:8080"
+    volumes:
+      # Share one tree read-only. Leave this out for the full editor.
+      - ./family.json:/var/www/html/family.json:ro
+```
+
+`docker compose up -d`, then open `http://localhost:8090`. The repository's [docker-compose.yml](docker-compose.yml) is the same file with comments, and [docker-compose.build.yml](docker-compose.build.yml) builds the image from source instead.
+
+## Configuration
+
+* **With `family.json` mounted**, everyone sees that tree read-only: no editing, import or export. To make the file, open the editor, build or import your tree, choose **Export > Family Webs (.json)** and save it next to the compose file as `family.json`. Replace the file and reload the page to update it; no restart needed.
+* **Without it**, the app is the full editor, and each visitor's tree stays in their own browser.
+
+Optional settings go in `.env` next to the compose file (see [.env.example](.env.example)): `TAG` picks the image (`latest`, a version such as `1.0.0`, or `beta`) and `FAMILYWEBS_HOST_PORT` the port on the host (default 8090).
+
+The container listens on port 8080 (set `PORT` to change it), runs nginx as a non-root user, and needs no writable filesystem beyond the two tmpfs mounts. It sends a strict Content Security Policy: the app loads nothing from other sites.
+
+> The older `viewonly` branch and its `alpine/git` + `nginx` compose file still work, but the image above replaces them.
+
+## Backups and recovery
+
+There is no server-side data to back up. Your tree is saved in this browser as you work. It's lost if you clear browser data or switch browser or device, so use **Export** to keep a copy:
+
+* **Family Webs (.json):** everything, including where you've placed people. Best for backups.
+* **FamilyBushes (.fbft):** opens in FamilyBushes.
+
+**Import** opens either kind of file.
+
+To recover, choose **Import** and open the exported file. A shared `family.json` is just that export: keep a copy of it with your other backups.
+
 ## Development
 
 Needs Node 20.19 or later.
@@ -111,8 +119,11 @@ npm ci
 npm run dev       # local server with hot reload
 npm test          # unit tests (Vitest)
 npm run lint
+npm run format    # Prettier; CI runs npm run format:check
 npm run build     # production build in dist/
 ```
+
+Conventions (CI, image, look, licence) follow [STANDARDS.md](STANDARDS.md); decisions specific to this app are in [docs/10-decisions.md](docs/10-decisions.md).
 
 Build and smoke-test the image:
 
@@ -120,14 +131,12 @@ Build and smoke-test the image:
 docker build -t familywebs:ci . && tests/smoke.sh familywebs:ci
 ```
 
-### Releases
+### CI and releases
 
-Every push to `main` that passes its checks publishes `:beta` and `:beta-<short sha>`, and deploys GitHub Pages. To release a version, set it in `package.json`, add a `## [x.y.z]` section to `CHANGELOG.md`, and merge to `main`. Once that build is green, the Auto release workflow tags the commit `x.y.z`, publishes the GitHub release and starts the release build. Publishing a release by hand (tag `x.y.z` or `vx.y.z` on `main`) still works, and Auto release then leaves it alone. The release build checks the tag matches `package.json`, publishes `:x.y.z`, `:x.y` and `:x`, moves `:latest`, and fills blank release notes from the changelog. A pre-release publishes its version only. To rebuild a release's image, run the workflow by hand with its version.
+`ci.yml` runs the checks (`checks.yml`: audit, format, lint, tests, build), builds the image, smoke tests and scans it on every pull request and push to `main`. Every push to `main` that passes publishes `:beta` and `:beta-<short sha>`, and deploys GitHub Pages. To release a version, set it in `package.json`, add a `## [x.y.z]` section to `CHANGELOG.md`, and merge to `main`. Once that build is green, the Auto release workflow tags the commit `x.y.z`, publishes the GitHub release and starts the release build (`release.yml`). Publishing a release by hand (tag `x.y.z` or `vx.y.z` on `main`) still works, and Auto release then leaves it alone. The release build checks the tag matches `package.json`, publishes `:x.y.z`, `:x.y` and `:x`, moves `:latest`, and fills blank release notes from the changelog. A pre-release publishes its version only. To rebuild a release's image, run **Release** by hand with its version.
 
-## Acknowledgments
+## Licence
+
+Family Webs is source-available under the [PolyForm Noncommercial License 1.0.0](LICENSE). Noncommercial use is free; commercial use needs written permission ([COMMERCIAL-LICENCE.md](COMMERCIAL-LICENCE.md)). Copyright (c) 2026 Fenici.
 
 Inspired by **FamilyBushes** and built for genealogy enthusiasts everywhere.
-
-<div align="center">
-  Made with ❤️ by f3nici
-</div>

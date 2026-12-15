@@ -20,18 +20,30 @@ const sampleTree = () => ({
         3: { name: 'Cal', surname: 'Smith', gender: 'MALE', events: [] },
         4: { name: 'Dee', surname: 'Jones', gender: 'FEMALE', events: [] },
     },
-    mariages: [['1', '2', '3'], ['4', null]],
+    mariages: [
+        ['1', '2', '3'],
+        ['4', null],
+    ],
 });
 
 function mockFetch(response) {
     globalThis.fetch = vi.fn(async () => response);
 }
 
-const notFound = { ok: false, status: 404, headers: new Headers({ 'content-type': 'text/html' }), text: async () => '' };
+const notFound = {
+    ok: false,
+    status: 404,
+    headers: new Headers({ 'content-type': 'text/html' }),
+    text: async () => '',
+};
 
 beforeEach(() => {
     localStorage.clear();
-    globalThis.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} };
+    globalThis.ResizeObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+    };
     window.confirm = vi.fn(() => true);
     window.alert = vi.fn();
 });
@@ -42,7 +54,9 @@ afterEach(() => {
 });
 
 async function renderApp() {
-    await act(async () => { render(<App />); });
+    await act(async () => {
+        render(<App />);
+    });
 }
 
 describe('editor', () => {
@@ -68,21 +82,29 @@ describe('editor', () => {
         mockFetch(notFound);
         localStorage.setItem('familyTreeData', JSON.stringify(sampleTree()));
         await renderApp();
-        await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Generations/ })); });
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: /Generations/ }));
+        });
         expect(document.querySelector('.gen-view-controls')).toBeTruthy();
         const saved = JSON.parse(localStorage.getItem('familyTreeData'));
         expect(Object.keys(saved.people)).toHaveLength(4);
-        await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Web view/ })); });
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: /Web view/ }));
+        });
     });
 
     test('deleting a parent keeps the other parent and children together', async () => {
         mockFetch(notFound);
         localStorage.setItem('familyTreeData', JSON.stringify(sampleTree()));
         await renderApp();
-        await act(async () => { fireEvent.click(screen.getAllByText(/Delete person/i)[0]); });
+        await act(async () => {
+            fireEvent.click(screen.getAllByText(/Delete person/i)[0]);
+        });
         const modal = document.querySelector('.modal');
         fireEvent.change(within(modal).getByRole('listbox'), { target: { value: '2' } });
-        await act(async () => { fireEvent.click(within(modal).getByRole('button', { name: /Delete person/i })); });
+        await act(async () => {
+            fireEvent.click(within(modal).getByRole('button', { name: /Delete person/i }));
+        });
         const saved = JSON.parse(localStorage.getItem('familyTreeData'));
         expect(saved.people[2]).toBeUndefined();
         expect(saved.mariages[0]).toEqual(['1', null, '3']);
@@ -92,10 +114,16 @@ describe('editor', () => {
         mockFetch(notFound);
         localStorage.setItem('familyTreeData', JSON.stringify(sampleTree()));
         await renderApp();
-        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Help' })); });
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', { name: 'Help' }));
+        });
         expect(screen.getByText('Saving Your Work')).toBeTruthy();
-        await act(async () => { fireEvent.click(screen.getByText('Got it!')); });
-        await act(async () => { fireEvent.click(screen.getAllByText(/Add relationship/i)[0]); });
+        await act(async () => {
+            fireEvent.click(screen.getByText('Got it!'));
+        });
+        await act(async () => {
+            fireEvent.click(screen.getAllByText(/Add relationship/i)[0]);
+        });
         expect(screen.getByText('Second Partner (optional)')).toBeTruthy();
     });
 
@@ -111,7 +139,12 @@ describe('editor', () => {
 describe('shared family.json', () => {
     test('opens read-only with no editing, import or export', async () => {
         const json = JSON.stringify(sampleTree());
-        mockFetch({ ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), text: async () => json });
+        mockFetch({
+            ok: true,
+            status: 200,
+            headers: new Headers({ 'content-type': 'application/json' }),
+            text: async () => json,
+        });
         localStorage.setItem('familyTreeData', JSON.stringify({ ...sampleTree(), name: 'Browser Tree' }));
         await renderApp();
         expect(screen.getByText('Test Family')).toBeTruthy();
@@ -123,7 +156,12 @@ describe('shared family.json', () => {
     });
 
     test('a broken family.json shows a message', async () => {
-        mockFetch({ ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), text: async () => '{oops' });
+        mockFetch({
+            ok: true,
+            status: 200,
+            headers: new Headers({ 'content-type': 'application/json' }),
+            text: async () => '{oops',
+        });
         await renderApp();
         expect(screen.getByRole('alert').textContent).toMatch(/could not be opened/);
     });

@@ -3,6 +3,16 @@
 All notable changes to Family Webs are listed here. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+- Builds follow the Fenici build standard (STANDARDS.md): CI is split into checks, CI and Release workflows, and Prettier checks formatting. Images and tags are the same as before.
+- Licensed under the PolyForm Noncommercial License 1.0.0 (COMMERCIAL-LICENCE.md explains commercial use).
+
+### Added
+- `docker-compose.build.yml` to build the image from source, and `.env.example` for the image tag and host port.
+- CLAUDE.md, SECURITY.md and docs/10-decisions.md.
+
 ## [1.0.0] - 2026-12-15
 
 First versioned release, and a rebuild of the app on a modern toolchain.

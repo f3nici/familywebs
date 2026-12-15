@@ -3,15 +3,22 @@ import { Icons } from '../icons.js';
 import { formatDate } from '../lib/dates.js';
 import { calculateRelationship } from '../lib/family.js';
 import { eventLabel } from '../lib/tree.js';
-import { avatarClass as avatarClassFor, birthSurname, findEvent, fullName, getInitials, onActivateKey } from '../lib/people.js';
+import {
+    avatarClass as avatarClassFor,
+    birthSurname,
+    findEvent,
+    fullName,
+    getInitials,
+    onActivateKey,
+} from '../lib/people.js';
 
 const EVENT_ICONS = { $_BIRTH: Icons.birth, $_DEATH: Icons.death, $_MARRIED: Icons.marriage };
 
 export default function DetailPanel({ person, personId, treeData, isEditMode, onUpdate, onClose, onSelectPerson }) {
-    const [editedPerson, setEditedPerson] = useState({...person});
-    
+    const [editedPerson, setEditedPerson] = useState({ ...person });
+
     useEffect(() => {
-        setEditedPerson({...person});
+        setEditedPerson({ ...person });
     }, [person, personId]);
 
     const avatarClass = avatarClassFor(person);
@@ -19,14 +26,21 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
 
     // Every dated event, oldest first: births and deaths, and anything else a
     // FamilyBushes file records (marriages, schools, places lived...).
-    const datedEvents = useMemo(() => (Array.isArray(person.events) ? person.events : [])
-        .filter(event => event && event.dateStart)
-        .slice()
-        .sort((a, b) => String(a.dateStart).localeCompare(String(b.dateStart))), [person.events]);
+    const datedEvents = useMemo(
+        () =>
+            (Array.isArray(person.events) ? person.events : [])
+                .filter(event => event && event.dateStart)
+                .slice()
+                .sort((a, b) => String(a.dateStart).localeCompare(String(b.dateStart))),
+        [person.events],
+    );
 
-    const attributes = person.attributes && typeof person.attributes === 'object' && !Array.isArray(person.attributes)
-        ? Object.entries(person.attributes).filter(([, value]) => value !== null && value !== undefined && value !== '')
-        : [];
+    const attributes =
+        person.attributes && typeof person.attributes === 'object' && !Array.isArray(person.attributes)
+            ? Object.entries(person.attributes).filter(
+                  ([, value]) => value !== null && value !== undefined && value !== '',
+              )
+            : [];
 
     // Calculate relationship to home person
     const relationshipToHome = useMemo(() => {
@@ -37,13 +51,13 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
     // Find relationships
     const relationships = useMemo(() => {
         const rels = { parents: [], spouses: [], children: [], siblings: [] };
-        
+
         treeData.mariages.forEach(marriage => {
             if (marriage.length < 2) return;
-            
+
             const parents = marriage.slice(0, 2);
             const children = marriage.slice(2);
-            
+
             // Check if this person is a child in this marriage
             if (children.includes(personId)) {
                 parents.forEach(parentId => {
@@ -58,7 +72,7 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                     }
                 });
             }
-            
+
             // Check if this person is a parent in this marriage
             if (parents.includes(personId)) {
                 const spouseId = parents.find(id => id !== personId);
@@ -74,12 +88,12 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                 });
             }
         });
-        
+
         return rels;
     }, [treeData, personId]);
 
     const handleInputChange = (field, value) => {
-        setEditedPerson(prev => ({...prev, [field]: value}));
+        setEditedPerson(prev => ({ ...prev, [field]: value }));
     };
 
     const handleEventChange = (eventType, field, value) => {
@@ -87,7 +101,7 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
             const events = [...(prev.events || [])];
             const eventIndex = events.findIndex(e => e.type === eventType);
             if (eventIndex >= 0) {
-                const updated = {...events[eventIndex], [field]: value};
+                const updated = { ...events[eventIndex], [field]: value };
                 // A cleared date with nothing else recorded removes the event,
                 // so clearing a death date doesn't leave someone marked as dead.
                 if (field === 'dateStart' && !value && !updated.comment && !updated.dateEnd && !updated.latLon) {
@@ -98,7 +112,7 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
             } else if (value) {
                 events.push({ type: eventType, [field]: value, comment: '' });
             }
-            return {...prev, events};
+            return { ...prev, events };
         });
     };
 
@@ -115,9 +129,7 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
         <div className="detail-panel-content slide-in">
             <div className="detail-header">
                 <div>
-                    <div className={`detail-avatar ${avatarClass}`}>
-                        {getInitials(person.name)}
-                    </div>
+                    <div className={`detail-avatar ${avatarClass}`}>{getInitials(person.name)}</div>
                     <h2 className="detail-title">{person.name || 'Unnamed'}</h2>
                     <p className="detail-subtitle">
                         {person.surname}
@@ -141,11 +153,11 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                             <h3 className="section-title">Basic Information</h3>
                             <div className="form-group">
                                 <label className="form-label">First Name(s)</label>
-                                <input 
+                                <input
                                     type="text"
                                     className="form-input"
                                     value={editedPerson.name || ''}
-                                    onChange={(e) => handleInputChange('name', e.target.value)}
+                                    onChange={e => handleInputChange('name', e.target.value)}
                                 />
                             </div>
                             <div className="form-group">
@@ -154,7 +166,7 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                                     type="text"
                                     className="form-input"
                                     value={editedPerson.surname || ''}
-                                    onChange={(e) => handleInputChange('surname', e.target.value)}
+                                    onChange={e => handleInputChange('surname', e.target.value)}
                                 />
                             </div>
                             <div className="form-group">
@@ -163,7 +175,7 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                                     type="text"
                                     className="form-input"
                                     value={editedPerson.maidenName || editedPerson.surnameAssumed || ''}
-                                    onChange={(e) => {
+                                    onChange={e => {
                                         const value = e.target.value;
                                         // FamilyBushes keeps this as surnameAssumed; keep both in step.
                                         setEditedPerson(prev => ({
@@ -177,10 +189,10 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                             </div>
                             <div className="form-group">
                                 <label className="form-label">Gender</label>
-                                <select 
+                                <select
                                     className="form-input form-select"
                                     value={editedPerson.gender || ''}
-                                    onChange={(e) => handleInputChange('gender', e.target.value)}
+                                    onChange={e => handleInputChange('gender', e.target.value)}
                                 >
                                     <option value="">Select...</option>
                                     <option value="MALE">Male</option>
@@ -195,20 +207,20 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                             <h3 className="section-title">Life Events</h3>
                             <div className="form-group">
                                 <label className="form-label">Birth Date</label>
-                                <input 
+                                <input
                                     type="date"
                                     className="form-input"
                                     value={getEventValue('$_BIRTH', 'dateStart')}
-                                    onChange={(e) => handleEventChange('$_BIRTH', 'dateStart', e.target.value)}
+                                    onChange={e => handleEventChange('$_BIRTH', 'dateStart', e.target.value)}
                                 />
                             </div>
                             <div className="form-group">
                                 <label className="form-label">Death Date</label>
-                                <input 
+                                <input
                                     type="date"
                                     className="form-input"
                                     value={getEventValue('$_DEATH', 'dateStart')}
-                                    onChange={(e) => handleEventChange('$_DEATH', 'dateStart', e.target.value)}
+                                    onChange={e => handleEventChange('$_DEATH', 'dateStart', e.target.value)}
                                 />
                             </div>
                         </div>
@@ -216,16 +228,16 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                         <div className="detail-section">
                             <h3 className="section-title">Notes</h3>
                             <div className="form-group">
-                                <textarea 
+                                <textarea
                                     className="form-input form-textarea"
                                     value={editedPerson.information || ''}
-                                    onChange={(e) => handleInputChange('information', e.target.value)}
+                                    onChange={e => handleInputChange('information', e.target.value)}
                                     placeholder="Add notes about this person..."
                                 />
                             </div>
                         </div>
 
-                        <button className="btn btn-primary" onClick={handleSave} style={{width: '100%'}}>
+                        <button className="btn btn-primary" onClick={handleSave} style={{ width: '100%' }}>
                             Save Changes
                         </button>
                     </>
@@ -236,7 +248,9 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                             <div className="event-list">
                                 {datedEvents.map((event, index) => (
                                     <div className="event-item" key={`${event.type}-${index}`}>
-                                        <div className={`event-icon ${event.type === '$_BIRTH' ? 'event-birth' : event.type === '$_DEATH' ? 'event-death' : ''}`}>
+                                        <div
+                                            className={`event-icon ${event.type === '$_BIRTH' ? 'event-birth' : event.type === '$_DEATH' ? 'event-death' : ''}`}
+                                        >
                                             {EVENT_ICONS[event.type] || '•'}
                                         </div>
                                         <div className="event-info">
@@ -250,7 +264,7 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                                     </div>
                                 ))}
                                 {datedEvents.length === 0 && (
-                                    <p style={{color: 'var(--text-muted)', fontStyle: 'italic'}}>
+                                    <p style={{ color: 'var(--text-muted)', fontStyle: 'italic' }}>
                                         No events recorded
                                     </p>
                                 )}
@@ -275,9 +289,9 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                             <div className="detail-section">
                                 <h3 className="section-title">Spouse(s)</h3>
                                 <div className="relationship-list">
-                                    {relationships.spouses.map(({id, person}) => (
-                                        <div 
-                                            key={id} 
+                                    {relationships.spouses.map(({ id, person }) => (
+                                        <div
+                                            key={id}
                                             className="relationship-item"
                                             role="button"
                                             tabIndex={0}
@@ -296,9 +310,9 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                             <div className="detail-section">
                                 <h3 className="section-title">Parents</h3>
                                 <div className="relationship-list">
-                                    {relationships.parents.map(({id, person}) => (
-                                        <div 
-                                            key={id} 
+                                    {relationships.parents.map(({ id, person }) => (
+                                        <div
+                                            key={id}
                                             className="relationship-item"
                                             role="button"
                                             tabIndex={0}
@@ -317,9 +331,9 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                             <div className="detail-section">
                                 <h3 className="section-title">Children</h3>
                                 <div className="relationship-list">
-                                    {relationships.children.map(({id, person}) => (
-                                        <div 
-                                            key={id} 
+                                    {relationships.children.map(({ id, person }) => (
+                                        <div
+                                            key={id}
                                             className="relationship-item"
                                             role="button"
                                             tabIndex={0}
@@ -338,9 +352,9 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                             <div className="detail-section">
                                 <h3 className="section-title">Siblings</h3>
                                 <div className="relationship-list">
-                                    {relationships.siblings.map(({id, person}) => (
-                                        <div 
-                                            key={id} 
+                                    {relationships.siblings.map(({ id, person }) => (
+                                        <div
+                                            key={id}
                                             className="relationship-item"
                                             role="button"
                                             tabIndex={0}
@@ -358,7 +372,7 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                         {person.information && (
                             <div className="detail-section">
                                 <h3 className="section-title">Notes</h3>
-                                <p style={{color: 'var(--text-secondary)', lineHeight: 1.7, whiteSpace: 'pre-wrap'}}>
+                                <p style={{ color: 'var(--text-secondary)', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
                                     {person.information}
                                 </p>
                             </div>

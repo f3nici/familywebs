@@ -1,0 +1,21 @@
+node_modules/
+dist/
+package-lock.json
+CHANGELOG.md
+STANDARDS.md
+
+# Markdown, YAML and HTML are written by hand.
+*.md
+*.yml
+*.yaml
+*.html
+
+# The tree layout and line drawing, and the test that guards them, stay
+# exactly as they are (docs/10-decisions.md, D3). Formatting them would be a
+# diff in code nobody should touch.
+src/components/FluidTree.jsx
+src/components/GenerationalView.jsx
+src/components/GenerationalMinimap.jsx
+src/lib/tree.js
+tests/unit/lines.test.jsx
+tests/unit/tree.test.js

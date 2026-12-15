@@ -1,4 +1,6 @@
-# Familywebs from the published image.
+# Familywebs from the published image; optional settings go in .env (see
+# .env.example). The image is on GitHub's registry only; there is no Docker
+# Hub copy. To build from source instead, use docker-compose.build.yml.
 #
 #     docker compose up -d
 #
@@ -11,7 +13,7 @@
 services:
   familywebs:
     # latest is the newest release; beta is the newest passing build of main.
-    image: ghcr.io/f3nici/familywebs:latest
+    image: ghcr.io/f3nici/familywebs:${TAG:-latest}
     container_name: familywebs
     restart: unless-stopped
     # nginx runs as uid 101 and needs no capabilities and no writable image:
@@ -26,6 +28,6 @@ services:
       - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
     ports:
       # host:container; change the host side to whatever your proxy expects.
-      - "8090:8080"
+      - "${FAMILYWEBS_HOST_PORT:-8090}:8080"
     volumes:
       - ./family.json:/var/www/html/family.json:ro

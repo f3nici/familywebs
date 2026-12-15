@@ -4,7 +4,7 @@
   "private": true,
   "description": "A family tree viewer and editor that runs in the browser and reads FamilyBushes files.",
   "type": "module",
-  "license": "UNLICENSED",
+  "license": "PolyForm-Noncommercial-1.0.0",
   "engines": {
     "node": ">=20.19"
   },
@@ -13,7 +13,9 @@
     "build": "vite build",
     "preview": "vite preview",
     "lint": "eslint .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.5",
@@ -34,6 +36,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "jsdom": "^31.3.0",
+    "prettier": "3.8.1",
     "vite": "^8.4.3",
     "vitest": "^5.1.2"
   }
