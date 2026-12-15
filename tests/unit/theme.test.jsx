@@ -2,6 +2,7 @@
 // The Auto / Light / Dark setting: saved in the browser, applied as data-theme
 // on <html> (none for Auto), and applied before the first paint by theme.js.
 import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import App from '../../src/App.jsx';
@@ -10,7 +11,9 @@ import { applyThemeChoice, readThemeChoice, THEME_KEY } from '../../src/lib/them
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const root = document.documentElement;
-const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
+// Vitest runs from the repository root. jsdom's URL is not the one node:fs
+// expects, so the path is built from the working directory instead.
+const read = path => readFileSync(resolve(process.cwd(), path), 'utf8');
 
 const tree = {
     id: 'tree-1',

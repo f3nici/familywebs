@@ -3,7 +3,9 @@ name: Screenshots
 # Pictures of the app for review on every pull request: the welcome screen
 # and a made-up family's tree, light and dark, desktop (1280x800) and phone
 # (390x844). Built and served on the runner; never real data. Uploaded as
-# the "screenshots" artifact. Publishes nothing.
+# the "screenshots" artifact, and for a pull request from this repository
+# also force-pushed to the ci-screenshots branch (an orphan branch holding
+# only the latest set) so they can be fetched with git.
 #
 # Every action is pinned to a full commit SHA, with its version in the comment
 # beside it. Dependabot keeps the pins current.
@@ -68,3 +70,30 @@ jobs:
           path: screenshots/*.png
           if-no-files-found: error
           retention-days: 14
+
+  publish:
+    name: Push to the ci-screenshots branch
+    needs: screenshots
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: screenshots
+          path: shots
+
+      - name: Push
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          cd shots
+          git init -q -b ci-screenshots
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "Screenshots of $SHA"
+          git push -fq "https://x-access-token:${TOKEN}@github.com/${REPO}.git" ci-screenshots
