@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Icons } from '../icons.js';
+import { Icons, icon } from '../icons.js';
+import { TriangleAlert } from 'lucide-react';
 import { fullName, searchText } from '../lib/people.js';
 
 export function AddPersonModal({ isOpen, onClose, onAdd, treeData }) {
@@ -224,7 +225,7 @@ export function AddMarriageModal({ isOpen, onClose, onAdd, treeData }) {
                     </div>
 
                     <div style={{marginTop: '24px', paddingTop: '24px', borderTop: '1px solid var(--border-subtle)'}}>
-                        <h4 style={{fontFamily: 'var(--font-display)', marginBottom: '16px'}}>
+                        <h4 className="modal-subheading">
                             Children (Optional)
                         </h4>
                         <input
@@ -333,10 +334,9 @@ export function DeletePersonModal({ isOpen, onClose, onDelete, treeData }) {
                         )}
                     </div>
                     {selectedPerson && (
-                        <div style={{padding: '12px', backgroundColor: 'var(--bg-warning)', borderRadius: '8px', marginTop: '16px'}}>
-                            <p style={{color: 'var(--text-warning)', fontWeight: '500'}}>
-                                ⚠️ Warning: This will permanently delete this person and remove them from all relationships.
-                            </p>
+                        <div className="callout callout-danger" role="note">
+                            {icon(TriangleAlert)}
+                            <p>This permanently deletes this person and removes them from every relationship.</p>
                         </div>
                     )}
                 </div>
@@ -346,7 +346,6 @@ export function DeletePersonModal({ isOpen, onClose, onDelete, treeData }) {
                         className="btn btn-danger"
                         onClick={handleSubmit}
                         disabled={!selectedPerson}
-                        style={{backgroundColor: '#dc2626', color: 'white'}}
                     >
                         {Icons.trash} Delete Person
                     </button>
@@ -523,7 +522,7 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                     {selectedRelationship >= 0 && (
                         <>
                             <div style={{marginTop: '24px', paddingTop: '24px', borderTop: '1px solid var(--border-subtle)'}}>
-                                <h4 style={{fontFamily: 'var(--font-display)', marginBottom: '16px'}}>
+                                <h4 className="modal-subheading">
                                     Edit Partners
                                 </h4>
                                 <div className="form-group">
@@ -576,7 +575,7 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                                 </div>
 
                                 <div style={{marginTop: '24px', paddingTop: '24px', borderTop: '1px solid var(--border-subtle)'}}>
-                                    <h4 style={{fontFamily: 'var(--font-display)', marginBottom: '16px'}}>
+                                    <h4 className="modal-subheading">
                                         Children (Optional)
                                     </h4>
                                     <input
@@ -624,8 +623,7 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                             <button
                                 className="btn btn-danger"
                                 onClick={handleDelete}
-                                style={{backgroundColor: '#dc2626', color: 'white'}}
-                            >
+                                    >
                                 {Icons.trash} Delete
                             </button>
                         </>
@@ -651,7 +649,7 @@ export function HelpModal({ isOpen, onClose, readOnly = false }) {
                 <div className="modal-body" style={{maxHeight: '60vh', overflowY: 'auto'}}>
                     <div className="detail-section">
                         <h3 className="section-title">Getting Started</h3>
-                        <p style={{color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: '12px'}}>
+                        <p className="help-text">
                             Family Webs helps you create interactive family trees with support for complex relationships including remarriages, half-siblings, and step-families.
                         </p>
                     </div>
@@ -659,47 +657,47 @@ export function HelpModal({ isOpen, onClose, readOnly = false }) {
                     {readOnly ? (
                         <div className="detail-section">
                             <h3 className="section-title">Exploring</h3>
-                            <ul style={{color: 'var(--text-secondary)', lineHeight: 1.7, paddingLeft: '24px'}}>
-                                <li style={{marginBottom: '8px'}}><strong>Details:</strong> Click on any person in the tree or sidebar to see their details</li>
-                                <li style={{marginBottom: '8px'}}><strong>Home Person:</strong> Click the home icon next to a person to see how everyone else is related to them</li>
-                                <li style={{marginBottom: '8px'}}><strong>Views:</strong> Switch between Web View and Generational View in the header</li>
+                            <ul className="help-list">
+                                <li><strong>Details:</strong> Click on any person in the tree or sidebar to see their details</li>
+                                <li><strong>Home Person:</strong> Click the home icon next to a person to see how everyone else is related to them</li>
+                                <li><strong>Views:</strong> Switch between Web view and Generations at the top of the page</li>
                             </ul>
                         </div>
                     ) : (
                         <div className="detail-section">
                             <h3 className="section-title">Adding People & Relationships</h3>
-                            <ul style={{color: 'var(--text-secondary)', lineHeight: 1.7, paddingLeft: '24px'}}>
-                                <li style={{marginBottom: '8px'}}><strong>Add Person:</strong> Click the "Add Person" button in the sidebar to create a new family member</li>
-                                <li style={{marginBottom: '8px'}}><strong>Add Relationship:</strong> Click "Add Relationship" to connect two partners, or one parent on their own, and optionally add their children</li>
-                                <li style={{marginBottom: '8px'}}><strong>Edit Details:</strong> Click on any person in the tree or sidebar to view and edit their information</li>
-                                <li style={{marginBottom: '8px'}}><strong>Set Home Person:</strong> Click the home icon next to a person to set them as the reference point for relationship calculations</li>
+                            <ul className="help-list">
+                                <li><strong>Add Person:</strong> Click the "Add Person" button in the sidebar to create a new family member</li>
+                                <li><strong>Add Relationship:</strong> Click "Add Relationship" to connect two partners, or one parent on their own, and optionally add their children</li>
+                                <li><strong>Edit Details:</strong> Click on any person in the tree or sidebar to view and edit their information</li>
+                                <li><strong>Set Home Person:</strong> Click the home icon next to a person to set them as the reference point for relationship calculations</li>
                             </ul>
                         </div>
                     )}
 
                     <div className="detail-section">
                         <h3 className="section-title">View Modes</h3>
-                        <ul style={{color: 'var(--text-secondary)', lineHeight: 1.7, paddingLeft: '24px'}}>
-                            <li style={{marginBottom: '8px'}}><strong>Web View:</strong> Shows family members as an interactive web with relationship lines. You can drag people around to position them</li>
-                            <li style={{marginBottom: '8px'}}><strong>Generational View:</strong> Shows family members organized by generation in a traditional family tree layout</li>
+                        <ul className="help-list">
+                            <li><strong>Web view:</strong> Shows family members as an interactive web with relationship lines. You can drag people around to position them</li>
+                            <li><strong>Generations:</strong> Shows family members organized by generation in a traditional family tree layout</li>
                         </ul>
                     </div>
 
                     {!readOnly && (
                         <>
-                            <div className="detail-section" style={{background: 'var(--bg-warning)', padding: '16px', borderRadius: '8px', border: '2px solid var(--primary)'}}>
-                                <h3 className="section-title" style={{color: 'var(--text-warning)', marginTop: 0}}>Saving Your Work</h3>
-                                <ol style={{color: 'var(--text-warning)', lineHeight: 1.7, paddingLeft: '24px', fontWeight: '500'}}>
-                                    <li style={{marginBottom: '8px'}}><strong>Saved in this browser:</strong> Changes and positions are saved in this browser as you work, but are lost if you clear browser data or use another browser or device</li>
-                                    <li style={{marginBottom: '8px'}}><strong>Export to keep a copy:</strong> Click "Export" to download your tree as a Family Webs JSON file (keeps positions) or a FamilyBushes .fbft file</li>
-                                    <li style={{marginBottom: '8px'}}><strong>Import to open a copy:</strong> Click "Import" and choose a .json or .fbft file. This replaces the tree in this browser, so export first if you want to keep it</li>
+                            <div className="detail-section help-callout">
+                                <h3 className="section-title">Saving Your Work</h3>
+                                <ol className="help-list">
+                                    <li><strong>Saved in this browser:</strong> Changes and positions are saved in this browser as you work, but are lost if you clear browser data or use another browser or device</li>
+                                    <li><strong>Export to keep a copy:</strong> Click "Export" to download your tree as a Family Webs JSON file (keeps positions) or a FamilyBushes .fbft file</li>
+                                    <li><strong>Import to open a copy:</strong> Click "Import" and choose a .json or .fbft file. This replaces the tree in this browser, so export first if you want to keep it</li>
                                 </ol>
                             </div>
 
                             <div className="detail-section">
                                 <h3 className="section-title">Edit Mode</h3>
-                                <p style={{color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: '12px'}}>
-                                    Toggle "Edit Mode" in the header to switch between editing and view-only mode. In view-only mode, you can explore the tree without accidentally making changes.
+                                <p className="help-text">
+                                    Use the "Editing" switch at the top to switch between editing and view-only mode. In view-only mode, you can explore the tree without accidentally making changes.
                                 </p>
                             </div>
                         </>
@@ -707,11 +705,11 @@ export function HelpModal({ isOpen, onClose, readOnly = false }) {
 
                     <div className="detail-section">
                         <h3 className="section-title">Tips</h3>
-                        <ul style={{color: 'var(--text-secondary)', lineHeight: 1.7, paddingLeft: '24px'}}>
-                            <li style={{marginBottom: '8px'}}>Use the search box to quickly find family members</li>
-                            <li style={{marginBottom: '8px'}}>Drag people in Web View to arrange them how you like</li>
-                            {!readOnly && <li style={{marginBottom: '8px'}}>Export your tree regularly to avoid losing work</li>}
-                            <li style={{marginBottom: '8px'}}>Relationships to the home person are shown automatically</li>
+                        <ul className="help-list">
+                            <li>Use the search box to quickly find family members</li>
+                            <li>Drag people in the web view to arrange them how you like</li>
+                            {!readOnly && <li>Export your tree regularly to avoid losing work</li>}
+                            <li>Relationships to the home person are shown automatically</li>
                         </ul>
                     </div>
                 </div>

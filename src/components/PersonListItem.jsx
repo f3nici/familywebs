@@ -26,24 +26,22 @@ export default function PersonListItem({ person, personId, isSelected, onClick, 
                 <div className="person-name">
                     {fullName(person)}
                     {isHomePerson && (
-                        <span style={{marginLeft: '8px', fontSize: '0.9rem'}} title="Home Person">
-                            {Icons.home}
-                        </span>
+                        <span className="person-home" title="Home person">{Icons.home}</span>
                     )}
                 </div>
                 <div className="person-dates">
                     {relationship && (
-                        <span style={{color: 'var(--primary)', fontWeight: '500', marginRight: '8px'}}>
-                            {relationship} •
-                        </span>
+                        <span className="person-relationship">{relationship}</span>
                     )}
-                    {birthEvent?.dateStart ? formatDate(birthEvent.dateStart) : 'Birth unknown'}
-                    {age !== null && ` • ${age} ${deathEvent ? 'years old at death' : 'years old'}`}
+                    <span className="person-life">
+                        {birthEvent?.dateStart ? formatDate(birthEvent.dateStart) : 'Birth unknown'}
+                        {age !== null && ` · ${deathEvent ? `died at ${age}` : `age ${age}`}`}
+                    </span>
                 </div>
             </div>
             {onSetHomePerson && (
                 <button
-                    className="btn btn-ghost btn-icon"
+                    className={`btn btn-ghost btn-icon home-toggle ${isHomePerson ? 'active' : ''}`}
                     onClick={(e) => {
                         e.stopPropagation();
                         onSetHomePerson(personId);
@@ -51,7 +49,6 @@ export default function PersonListItem({ person, personId, isSelected, onClick, 
                     title={isHomePerson ? "Unset as home person" : "Set as home person"}
                     aria-label={isHomePerson ? `Unset ${fullName(person)} as home person` : `Set ${fullName(person)} as home person`}
                     aria-pressed={isHomePerson}
-                    style={{marginLeft: 'auto', fontSize: '1.2rem'}}
                 >
                     {Icons.home}
                 </button>

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import logoUrl from './assets/logo-256.png';
-import { Icons } from './icons.js';
+import { Icons, icon } from './icons.js';
+import { EllipsisVertical, Moon, Network, Rows3, Sun } from 'lucide-react';
 import FluidTree from './components/FluidTree.jsx';
 import GenerationalView from './components/GenerationalView.jsx';
 import PersonListItem from './components/PersonListItem.jsx';
@@ -105,6 +106,7 @@ export default function App() {
     const [showMobileMenu, setShowMobileMenu] = useState(false);
     const [showMobileDetailPanel, setShowMobileDetailPanel] = useState(false);
     const [showMobileFabMenu, setShowMobileFabMenu] = useState(false);
+    const [showActionsMenu, setShowActionsMenu] = useState(false);
     const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 900);
     const [theme, setTheme] = useState(() => readStorage(THEME_KEY) || 'light');
     const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
@@ -188,6 +190,21 @@ export default function App() {
     }, [theme]);
 
     useEffect(() => {
+        if (!showActionsMenu) return undefined;
+        const close = (event) => {
+            if (event.type === 'keydown' && event.key !== 'Escape') return;
+            if (event.type === 'pointerdown' && event.target.closest?.('.header-actions, .actions-menu-button')) return;
+            setShowActionsMenu(false);
+        };
+        document.addEventListener('pointerdown', close);
+        document.addEventListener('keydown', close);
+        return () => {
+            document.removeEventListener('pointerdown', close);
+            document.removeEventListener('keydown', close);
+        };
+    }, [showActionsMenu]);
+
+    useEffect(() => {
         if (!showExportMenu) return undefined;
         const close = (event) => {
             if (event.type === 'keydown' && event.key !== 'Escape') return;
@@ -210,35 +227,6 @@ export default function App() {
         return Object.entries(treeData.people).filter(([, person]) => searchText(person).includes(query));
     }, [treeData, searchQuery]);
 
-    const mobileDetailPanelStyle = useMemo(() => {
-        if (!isMobile) return {};
-        return {
-            position: 'fixed',
-            top: '50%',
-            left: '50%',
-            transform: showMobileDetailPanel
-                ? 'translate(-50%, -50%) scale(1)'
-                : 'translate(-50%, -50%) scale(0.9)',
-            opacity: showMobileDetailPanel ? 1 : 0,
-            pointerEvents: showMobileDetailPanel ? 'auto' : 'none',
-            width: '90%',
-            maxWidth: '400px',
-            minHeight: '60vh',
-            maxHeight: '85vh',
-            display: 'flex',
-            flexDirection: 'column',
-            overflowY: 'auto',
-            border: '1px solid var(--border-subtle)',
-            borderRadius: 'var(--radius-lg)',
-            background: 'var(--bg-card)',
-            color: 'var(--text-primary)',
-            boxShadow: showMobileDetailPanel
-                ? '0 8px 32px rgba(44, 36, 22, 0.3)'
-                : 'none',
-            transition: 'transform 0.3s ease, opacity 0.3s ease',
-            zIndex: 1000
-        };
-    }, [isMobile, showMobileDetailPanel]);
 
     const openTree = (tree) => {
         getNodePositionsRef.current = null;
@@ -284,6 +272,7 @@ export default function App() {
 
     const handleExport = (format) => {
         setShowExportMenu(false);
+        setShowActionsMenu(false);
         if (!treeData) return;
         const viewState = captureViewState(treeData);
         if (format === 'fbft') {
@@ -407,6 +396,7 @@ export default function App() {
         return (
             <div className="app-container">
                 <div className="welcome-screen" role="alert">
+                    <img className="welcome-logo" src={logoUrl} alt="" />
                     <h1 className="welcome-title">Family Webs</h1>
                     <p className="welcome-subtitle">
                         The shared family tree (family.json) could not be opened. {loadError}
@@ -420,13 +410,11 @@ export default function App() {
         return (
             <div className="app-container">
                 <div className="welcome-screen">
-                    <div className="logo-icon" style={{width: '80px', height: '80px', marginBottom: '24px', background: 'none', borderRadius: '0'}}>
-                        <img src={logoUrl} alt="" style={{width: '100%', height: '100%', objectFit: 'contain'}} />
-                    </div>
+                    <img className="welcome-logo" src={logoUrl} alt="" />
                     <h1 className="welcome-title">Family Webs</h1>
                     <p className="welcome-subtitle">
-                        Create beautiful, interactive family trees that capture the complex relationships
-                        of your family including remarriages, half-siblings, and step-families.
+                        Build an interactive family tree that keeps up with real families:
+                        remarriages, half-siblings and step-families included.
                     </p>
                     <div className="welcome-actions">
                         <button className="btn btn-primary" onClick={handleNewTree}>
@@ -436,7 +424,7 @@ export default function App() {
                             {Icons.upload} Import a Tree
                         </button>
                     </div>
-                    <p className="welcome-hint">Opens Family Webs .json files and FamilyBushes .fbft files.</p>
+                    <p className="welcome-hint">Opens Family Webs .json files and FamilyBushes .fbft files. Your tree stays in this browser.</p>
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -455,108 +443,98 @@ export default function App() {
         <div className="app-container">
             <header className="header">
                 <button
-                    className="mobile-menu-button"
+                    className="icon-button mobile-menu-button"
                     onClick={() => setShowMobileMenu(!showMobileMenu)}
-                    aria-label="Toggle menu"
+                    aria-label="People"
                     aria-expanded={showMobileMenu}
                 >
                     {Icons.list}
                 </button>
 
-                <div className="logo">
-                    <div className="logo-icon" style={{background: 'none', borderRadius: '0'}}>
-                        <img src={logoUrl} alt="" style={{width: '60px', height: '60px', objectFit: 'contain'}} />
+                <div className="brand">
+                    <img className="brand-logo" src={logoUrl} alt="" />
+                    <div className="brand-text">
+                        <span className="brand-name">Family Webs</span>
+                        {treeData.name && <span className="tree-name">{treeData.name}</span>}
                     </div>
-                    <span className="logo-text">Family Webs</span>
                 </div>
 
-                <div className="tree-name">
-                    {treeData.name}
-                    {homePerson && (
-                        <div style={{
-                            display: 'inline-block',
-                            marginLeft: '16px',
-                            padding: '4px 12px',
-                            background: 'var(--bg-selected)',
-                            borderRadius: '12px',
-                            fontSize: '0.8rem',
-                            color: 'var(--primary)',
-                            fontWeight: '500'
-                        }}>
-                            {Icons.home} Home: {fullName(homePerson)}
-                        </div>
-                    )}
-                </div>
-
-                <div className="header-actions">
-                    <div className="view-mode-tabs" role="group" aria-label="View">
-                        <button
-                            className={`view-tab ${viewMode === 'web' ? 'active' : ''}`}
-                            onClick={() => switchView('web')}
-                            aria-pressed={viewMode === 'web'}
-                        >
-                            🕸️ Web View
-                        </button>
-                        <button
-                            className={`view-tab ${viewMode === 'generational' ? 'active' : ''}`}
-                            onClick={() => switchView('generational')}
-                            aria-pressed={viewMode === 'generational'}
-                        >
-                            👥 Generational View
-                        </button>
+                {homePerson && (
+                    <div className="home-chip" title="Relationships are shown from this person">
+                        {Icons.home}
+                        <span>{fullName(homePerson)}</span>
                     </div>
+                )}
 
+                <div className="view-mode-tabs" role="group" aria-label="View">
                     <button
-                        className="btn btn-secondary"
-                        onClick={() => setTheme(prev => prev === 'light' ? 'dark' : 'light')}
-                        title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
-                        aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+                        className={`view-tab ${viewMode === 'web' ? 'active' : ''}`}
+                        onClick={() => switchView('web')}
+                        aria-pressed={viewMode === 'web'}
+                        title="Web view"
                     >
-                        {theme === 'light' ? '🌙' : '☀️'}
+                        {icon(Network)}
+                        <span className="view-tab-label">Web view</span>
                     </button>
+                    <button
+                        className={`view-tab ${viewMode === 'generational' ? 'active' : ''}`}
+                        onClick={() => switchView('generational')}
+                        aria-pressed={viewMode === 'generational'}
+                        title="Generations view"
+                    >
+                        {icon(Rows3)}
+                        <span className="view-tab-label">Generations</span>
+                    </button>
+                </div>
 
+                <div className="header-spacer" />
+
+                {!readOnly && (
+                    <div className="toggle-container">
+                        <span className="toggle-label" id="edit-mode-label">Editing</span>
+                        <button
+                            type="button"
+                            role="switch"
+                            aria-checked={isEditMode}
+                            aria-labelledby="edit-mode-label"
+                            className={`toggle-switch ${isEditMode ? 'active' : ''}`}
+                            onClick={() => setIsEditMode(!isEditMode)}
+                        />
+                    </div>
+                )}
+
+                <button
+                    className="icon-button actions-menu-button"
+                    onClick={() => setShowActionsMenu(open => !open)}
+                    aria-label="More actions"
+                    aria-expanded={showActionsMenu}
+                >
+                    {icon(EllipsisVertical, 20)}
+                </button>
+
+                <div className={`header-actions ${showActionsMenu ? 'open' : ''}`}>
                     {!readOnly && (
                         <button
-                            className={`btn ${isMultiSelectMode ? 'btn-primary' : 'btn-secondary'}`}
+                            className={`btn ${isMultiSelectMode ? 'btn-primary' : 'btn-ghost'}`}
                             onClick={() => {
                                 setIsMultiSelectMode(!isMultiSelectMode);
                                 if (isMultiSelectMode) {
                                     setSelectedNodes(new Set());
                                 }
+                                setShowActionsMenu(false);
                             }}
-                            title={isMultiSelectMode ? 'Exit multi-select mode' : 'Multi-select drag mode'}
+                            title={isMultiSelectMode ? 'Stop selecting several people' : 'Drag a box to select and move several people'}
                             aria-pressed={isMultiSelectMode}
                         >
-                            {Icons.multiSelect} {isMultiSelectMode ? 'Exit Multi-Select' : 'Multi-Select'}
+                            {Icons.multiSelect} {isMultiSelectMode ? 'Done selecting' : 'Select'}
                         </button>
                     )}
 
                     {!readOnly && (
-                        <div className="toggle-container">
-                            <span className="toggle-label" id="edit-mode-label">{isEditMode ? 'Edit Mode' : 'View Only'}</span>
-                            <button
-                                type="button"
-                                role="switch"
-                                aria-checked={isEditMode}
-                                aria-labelledby="edit-mode-label"
-                                className={`toggle-switch ${isEditMode ? 'active' : ''}`}
-                                onClick={() => setIsEditMode(!isEditMode)}
-                            />
-                        </div>
-                    )}
-
-                    <button
-                        className="btn btn-secondary"
-                        onClick={() => setShowHelpModal(true)}
-                        title="Help & Instructions"
-                    >
-                        {Icons.help} Help
-                    </button>
-                    {!readOnly && (
                         <>
                             <div className="export-menu-container">
                                 <button
-                                    className="btn btn-secondary"
+                                    className="btn btn-ghost"
                                     onClick={() => setShowExportMenu(open => !open)}
                                     aria-haspopup="menu"
                                     aria-expanded={showExportMenu}
@@ -576,7 +554,13 @@ export default function App() {
                                     </div>
                                 )}
                             </div>
-                            <button className="btn btn-secondary" onClick={() => fileInputRef.current?.click()}>
+                            <button
+                                className="btn btn-ghost"
+                                onClick={() => {
+                                    setShowActionsMenu(false);
+                                    fileInputRef.current?.click();
+                                }}
+                            >
                                 {Icons.upload} Import
                             </button>
                             <input
@@ -588,6 +572,31 @@ export default function App() {
                             />
                         </>
                     )}
+
+                    <span className="header-divider" aria-hidden="true" />
+
+                    <button
+                        className="btn btn-ghost btn-icon-only"
+                        onClick={() => {
+                            setShowActionsMenu(false);
+                            setShowHelpModal(true);
+                        }}
+                        title="Help"
+                        aria-label="Help"
+                    >
+                        {Icons.help}
+                        <span className="menu-only-label">Help</span>
+                    </button>
+
+                    <button
+                        className="btn btn-ghost btn-icon-only"
+                        onClick={() => setTheme(prev => prev === 'light' ? 'dark' : 'light')}
+                        title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+                        aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+                    >
+                        {theme === 'light' ? icon(Moon) : icon(Sun)}
+                        <span className="menu-only-label">{theme === 'light' ? 'Dark theme' : 'Light theme'}</span>
+                    </button>
                 </div>
             </header>
 
@@ -596,7 +605,10 @@ export default function App() {
 
                 <aside className={`sidebar ${showMobileMenu ? 'mobile-open' : ''}`}>
                     <div className="sidebar-header">
-                        <h2 className="sidebar-title">Family Members</h2>
+                        <h2 className="sidebar-title">
+                            People
+                            <span className="sidebar-count">{Object.keys(treeData.people).length}</span>
+                        </h2>
                         <button
                             className="mobile-close-button"
                             onClick={() => setShowMobileMenu(false)}
@@ -609,7 +621,7 @@ export default function App() {
                             <input
                                 type="search"
                                 className="search-input"
-                                placeholder="Search people..."
+                                placeholder="Search people"
                                 aria-label="Search people"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -645,34 +657,20 @@ export default function App() {
                     </div>
 
                     {canEdit && (
-                        <div style={{padding: '16px', borderTop: '1px solid var(--border-subtle)'}}>
-                            <button
-                                className="btn btn-primary"
-                                style={{width: '100%', marginBottom: '8px'}}
-                                onClick={() => setShowAddPersonModal(true)}
-                            >
-                                {Icons.plus} Add Person
+                        <div className="sidebar-actions">
+                            <button className="btn btn-primary btn-block" onClick={() => setShowAddPersonModal(true)}>
+                                {Icons.plus} Add person
                             </button>
-                            <button
-                                className="btn btn-secondary"
-                                style={{width: '100%', marginBottom: '8px'}}
-                                onClick={() => setShowAddMarriageModal(true)}
-                            >
-                                {Icons.marriage} Add Relationship
-                            </button>
-                            <button
-                                className="btn btn-secondary"
-                                style={{width: '100%', marginBottom: '8px'}}
-                                onClick={() => setShowDeletePersonModal(true)}
-                            >
-                                {Icons.trash} Delete Person
-                            </button>
-                            <button
-                                className="btn btn-secondary"
-                                style={{width: '100%'}}
-                                onClick={() => setShowEditRelationshipModal(true)}
-                            >
-                                {Icons.edit} Edit Relationship
+                            <div className="sidebar-actions-row">
+                                <button className="btn btn-secondary" onClick={() => setShowAddMarriageModal(true)}>
+                                    {Icons.marriage} Add relationship
+                                </button>
+                                <button className="btn btn-secondary" onClick={() => setShowEditRelationshipModal(true)}>
+                                    {Icons.edit} Edit relationship
+                                </button>
+                            </div>
+                            <button className="btn btn-ghost btn-danger-text btn-block" onClick={() => setShowDeletePersonModal(true)}>
+                                {Icons.trash} Delete person
                             </button>
                         </div>
                     )}
@@ -709,7 +707,7 @@ export default function App() {
                             <div className="tree-content">
                                 <div className="empty-state">
                                     <div className="empty-icon">{Icons.tree}</div>
-                                    <h3 className="empty-title">Start Your Family Tree</h3>
+                                    <h3 className="empty-title">Start your family tree</h3>
                                     <p className="empty-text">
                                         Add your first family member to begin building your tree.
                                     </p>
@@ -719,7 +717,7 @@ export default function App() {
                                             style={{marginTop: '24px'}}
                                             onClick={() => setShowAddPersonModal(true)}
                                         >
-                                            {Icons.plus} Add First Person
+                                            {Icons.plus} Add the first person
                                         </button>
                                     )}
                                 </div>
@@ -742,7 +740,7 @@ export default function App() {
                                         }}
                                     >
                                         <span className="fab-menu-icon">{Icons.person}</span>
-                                        <span className="fab-menu-text">Add Person</span>
+                                        <span className="fab-menu-text">Add person</span>
                                     </button>
                                     <button
                                         className="mobile-fab-menu-item"
@@ -752,7 +750,7 @@ export default function App() {
                                         }}
                                     >
                                         <span className="fab-menu-icon">{Icons.marriage}</span>
-                                        <span className="fab-menu-text">Add Relationship</span>
+                                        <span className="fab-menu-text">Add relationship</span>
                                     </button>
                                     <button
                                         className="mobile-fab-menu-item"
@@ -762,7 +760,7 @@ export default function App() {
                                         }}
                                     >
                                         <span className="fab-menu-icon">{Icons.trash}</span>
-                                        <span className="fab-menu-text">Delete Person</span>
+                                        <span className="fab-menu-text">Delete person</span>
                                     </button>
                                     <button
                                         className="mobile-fab-menu-item"
@@ -772,7 +770,7 @@ export default function App() {
                                         }}
                                     >
                                         <span className="fab-menu-icon">{Icons.edit}</span>
-                                        <span className="fab-menu-text">Edit Relationship</span>
+                                        <span className="fab-menu-text">Edit relationship</span>
                                     </button>
                                 </div>
                             </>
@@ -792,7 +790,7 @@ export default function App() {
                 {selectedPerson && treeData.people[selectedPerson] && (
                     <>
                         {isMobile && showMobileDetailPanel && <div className="mobile-overlay" onClick={closeDetail} />}
-                        <div className={`detail-panel ${isMobile && showMobileDetailPanel ? 'mobile-open' : ''}`} style={mobileDetailPanelStyle}>
+                        <div className={`detail-panel ${isMobile && showMobileDetailPanel ? 'mobile-open' : ''}`}>
                             <DetailPanel
                                 person={treeData.people[selectedPerson]}
                                 personId={selectedPerson}

@@ -17,6 +17,7 @@ First versioned release, and a rebuild of the app on a modern toolchain.
 - Unit and app tests, lint, image smoke test, vulnerability scan and Dependabot.
 
 ### Changed
+- New look: Inter type, a calmer light and dark palette, a cleaner header and sidebar, solid connection lines, and phone layouts with a people drawer, an actions menu and a details sheet. Tree layout and line drawing are unchanged.
 - Updated to React 19.
 - Built with Vite from npm packages. No scripts, styles or fonts load from other sites, and the browser no longer compiles the app on every visit.
 - Dragged positions in both views are saved in the browser as you work, so switching views or reloading no longer loses them.
