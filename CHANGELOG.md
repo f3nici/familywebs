@@ -6,6 +6,8 @@ All notable changes to Family Webs are listed here. Versions follow
 ## [Unreleased]
 
 ### Changed
+- The Fenici Material look (STANDARDS.md section 2): Geist type, a tonal blue-grey ground with the people list, tree and details as rounded cards, pill buttons and tonal chips, all keeping the teal accent. Tree layout and line drawing are unchanged.
+- The theme button is now an Auto / Light / Dark setting in the header (and on the welcome screen). Auto, the default, follows the device, and the saved choice is applied before the page paints. A light or dark choice saved earlier is kept.
 - Builds follow the Fenici build standard (STANDARDS.md): CI is split into checks, CI and Release workflows, and Prettier checks formatting. Images and tags are the same as before.
 - Licensed under the PolyForm Noncommercial License 1.0.0 (COMMERCIAL-LICENCE.md explains commercial use).
 
