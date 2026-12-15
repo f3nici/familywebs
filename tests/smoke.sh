@@ -63,6 +63,8 @@ done
 js=$(printf '%s\n' "$assets" | grep -m1 'assets/.*\.js$')
 curl -fsSI "$B/${js#./}" | tr -d '\r' | grep -qi 'cache-control: public, max-age=31536000, immutable' \
   || fail "hashed assets are not cached long-term"
+# theme.js has no hash in its name, so it must not be cached long-term.
+curl -fsSI "$B/theme.js" | tr -d '\r' | grep -qi 'cache-control: no-cache' || fail "theme.js may be cached"
 
 headers=$(curl -fsSI "$B/" | tr -d '\r')
 for h in "content-security-policy: default-src 'self'; script-src 'self'" \

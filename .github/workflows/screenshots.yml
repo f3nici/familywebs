@@ -1,0 +1,70 @@
+name: Screenshots
+
+# Pictures of the app for review on every pull request: the welcome screen
+# and a made-up family's tree, light and dark, desktop (1280x800) and phone
+# (390x844). Built and served on the runner; never real data. Uploaded as
+# the "screenshots" artifact. Publishes nothing.
+#
+# Every action is pinned to a full commit SHA, with its version in the comment
+# beside it. Dependabot keeps the pins current.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Installed for this job only, so it stays out of package.json.
+  PLAYWRIGHT_VERSION: 1.63.0
+
+jobs:
+  screenshots:
+    name: Take screenshots
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci --no-fund
+          npm install --no-save --no-fund "playwright@$PLAYWRIGHT_VERSION"
+          npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build
+
+      - name: Serve the build
+        run: |
+          npx vite preview --host 127.0.0.1 --port 4173 --strictPort > preview.log 2>&1 &
+          for _ in $(seq 1 30); do
+            curl -fsS -o /dev/null http://127.0.0.1:4173/ && exit 0
+            sleep 1
+          done
+          cat preview.log
+          exit 1
+
+      - name: Take screenshots
+        run: node scripts/screenshots.js http://127.0.0.1:4173/ screenshots
+
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: screenshots
+          path: screenshots/*.png
+          if-no-files-found: error
+          retention-days: 14
