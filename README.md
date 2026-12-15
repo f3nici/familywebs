@@ -29,7 +29,7 @@ It runs entirely in the browser. There is no backend and no account: your tree i
 
 ## Quick start with Docker
 
-The image is published to `ghcr.io/f3nici/familywebs` for `amd64` and `arm64`.
+The image is published to `ghcr.io/f3nici/familywebs` for `amd64` and `arm64`. `:latest` is the newest release; `:beta` is the newest build of `main` that passed its checks.
 
 ```yaml
 services:
@@ -122,7 +122,7 @@ docker build -t familywebs:ci . && tests/smoke.sh familywebs:ci
 
 ### Releases
 
-Every push to `main` publishes `:latest` and deploys GitHub Pages. To release a version, add a `## [x.y.z]` section to `CHANGELOG.md`, then publish a release on GitHub with the tag `vx.y.z`; CI publishes `:x.y.z`, `:x.y` and `:x` and fills blank release notes from the changelog.
+Every push to `main` that passes its checks publishes `:beta` and `:beta-<short sha>`, and deploys GitHub Pages. To release a version, set it in `package.json`, add a `## [x.y.z]` section to `CHANGELOG.md`, then publish a release on GitHub with the tag `x.y.z` or `vx.y.z` on `main`. CI checks the tag matches `package.json`, publishes `:x.y.z`, `:x.y` and `:x`, moves `:latest`, and fills blank release notes from the changelog. A pre-release publishes its version only. To rebuild a release's image, run the workflow by hand with its version.
 
 ## Acknowledgments
 
