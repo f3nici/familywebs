@@ -1,5 +1,17 @@
-const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerationalViewStateRef, isMultiSelectMode, selectedNodes, setSelectedNodes }) => {
-    const { useMemo, useRef, useState, useCallback, useEffect } = React;
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dagre from '@dagrejs/dagre';
+import Legend from './Legend.jsx';
+import GenerationalMinimap from './GenerationalMinimap.jsx';
+import { formatDate } from '../lib/dates.js';
+import { listFamilies, relationshipsToHome } from '../lib/family.js';
+import { avatarClass as avatarClassFor, birthSurname, findEvent, getInitials, onActivateKey } from '../lib/people.js';
+
+// What decides the shape of the tree: who exists and who is in which family.
+// Names and dates don't move anyone, so editing them doesn't redo the layout.
+const structureKey = (treeData) =>
+    JSON.stringify([Object.keys(treeData.people).sort(), treeData.mariages]);
+
+export default function GenerationalView({ treeData, selectedPerson, onSelectPerson, getGenerationalViewStateRef, isMultiSelectMode, selectedNodes, setSelectedNodes }) {
     const containerRef = useRef(null);
 
     const initialViewState = useMemo(() => {
@@ -31,7 +43,7 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
             marriageNodePositions: marriageNodePositionsMap,
             performanceMode: savedState.performanceMode !== undefined ? savedState.performanceMode : false
         };
-    }, []);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps -- read once, on first render
 
     const [viewTransform, setViewTransform] = useState(initialViewState.viewTransform);
     const [isDragging, setIsDragging] = useState(false);
@@ -44,25 +56,30 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
     const [lastTouchDistance, setLastTouchDistance] = useState(null);
     const [touchStart, setTouchStart] = useState(null);
     const [isLocked, setIsLocked] = useState(true);
-    const [performanceMode, setPerformanceMode] = useState(initialViewState.performanceMode);
+    const [performanceMode] = useState(initialViewState.performanceMode);
     const [selectionRect, setSelectionRect] = useState(null);
     const [selectionStart, setSelectionStart] = useState(null);
 
-    // Store stable marriages data that only updates on regenerate or when people are added
+    // The layout is worked out from a copy of the tree's structure that only
+    // changes when people or families are added, removed or re-linked (or on
+    // Recalculate), so editing someone's details doesn't move anyone.
     const [stableMarriages, setStableMarriages] = useState(treeData.mariages);
     const [stablePeople, setStablePeople] = useState(treeData.people);
+    const currentStructure = structureKey(treeData);
+    const stableStructureRef = useRef(currentStructure);
 
-    // Update stable people when new people are added (but not when just edited)
     useEffect(() => {
-        const currentPeopleCount = Object.keys(stablePeople).length;
-        const newPeopleCount = Object.keys(treeData.people).length;
-
-        if (newPeopleCount > currentPeopleCount) {
-            // People were added, update stable data
+        if (stableStructureRef.current !== currentStructure) {
+            stableStructureRef.current = currentStructure;
             setStablePeople(treeData.people);
             setStableMarriages(treeData.mariages);
         }
-    }, [Object.keys(treeData.people).length]);
+    }, [currentStructure, treeData.people, treeData.mariages]);
+
+    const stableFamilies = useMemo(() => listFamilies(stableMarriages)
+        .filter(family => family.parents.every(id => stablePeople[id])), [stableMarriages, stablePeople]);
+    const currentFamilies = useMemo(() => listFamilies(treeData.mariages)
+        .filter(family => family.parents.every(id => treeData.people[id])), [treeData.mariages, treeData.people]);
 
     useEffect(() => {
         if (getGenerationalViewStateRef) {
@@ -98,22 +115,22 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
         const personToSpouses = new Map();
         const personToChildren = new Map();
 
-        stableMarriages.forEach((marriage, idx) => {
-            if (marriage.length < 2) return;
+        stableFamilies.forEach(({ parents, children }) => {
+            if (parents.length === 2) {
+                const [parent1, parent2] = parents;
+                if (!personToSpouses.has(parent1)) personToSpouses.set(parent1, new Set());
+                if (!personToSpouses.has(parent2)) personToSpouses.set(parent2, new Set());
+                personToSpouses.get(parent1).add(parent2);
+                personToSpouses.get(parent2).add(parent1);
+            }
 
-            const [parent1, parent2, ...children] = marriage;
-
-            if (!personToSpouses.has(parent1)) personToSpouses.set(parent1, new Set());
-            if (!personToSpouses.has(parent2)) personToSpouses.set(parent2, new Set());
-            personToSpouses.get(parent1).add(parent2);
-            personToSpouses.get(parent2).add(parent1);
-
-            if (!personToChildren.has(parent1)) personToChildren.set(parent1, new Set());
-            if (!personToChildren.has(parent2)) personToChildren.set(parent2, new Set());
+            parents.forEach(parentId => {
+                if (!personToChildren.has(parentId)) personToChildren.set(parentId, new Set());
+            });
             children.forEach(childId => {
-                personToChildren.get(parent1).add(childId);
-                personToChildren.get(parent2).add(childId);
-                childToParents.set(childId, [parent1, parent2]);
+                if (!stablePeople[childId]) return;
+                parents.forEach(parentId => personToChildren.get(parentId).add(childId));
+                if (!childToParents.has(childId)) childToParents.set(childId, parents);
             });
         });
 
@@ -156,9 +173,8 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
             changed = false;
             iterations++;
 
-            treeData.mariages.forEach((marriage) => {
-                if (marriage.length < 2) return;
-                const [parent1, parent2, ...children] = marriage;
+            stableFamilies.forEach(({ parents, children }) => {
+                const [parent1, parent2 = parent1] = parents;
 
                 const p1Gen = personGeneration.get(parent1) ?? 0;
                 const p2Gen = personGeneration.get(parent2) ?? 0;
@@ -193,11 +209,11 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
                     });
                 };
 
-                unifyParentsToCouple(parent1);
-                unifyParentsToCouple(parent2);
+                parents.forEach(unifyParentsToCouple);
 
                 const childGen = unifiedGen + 1;
                 children.forEach(childId => {
+                    if (!stablePeople[childId]) return;
                     const currentGen = personGeneration.get(childId) ?? 0;
                     const targetGen = Math.max(currentGen, childGen);
                     if (currentGen !== targetGen) {
@@ -229,7 +245,7 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
             childToParents,
             personToSpouses
         };
-    }, [stableMarriages, stablePeople]);
+    }, [stableFamilies, stablePeople]);
 
     const layout = useMemo(() => {
         const CARD_WIDTH = 200;
@@ -237,10 +253,8 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
         const MARRIAGE_SIZE = 30;
 
         const marriagesPerGeneration = new Map();
-        stableMarriages.forEach((marriage, idx) => {
-            if (marriage.length < 2) return;
-            const [parent1, parent2] = marriage;
-            const gen = generationData.personGeneration.get(parent1);
+        stableFamilies.forEach(({ parents }) => {
+            const gen = generationData.personGeneration.get(parents[0]);
             if (gen !== undefined) {
                 marriagesPerGeneration.set(gen, (marriagesPerGeneration.get(gen) || 0) + 1);
             }
@@ -261,18 +275,20 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
             nodes.push({ id: personId, type: 'person' });
         });
 
-        stableMarriages.forEach((marriage, idx) => {
-            if (marriage.length < 2) return;
-
-            const [parent1, parent2, ...children] = marriage;
-            const marriageId = `marriage-${parent1}-${parent2}`;
+        const familyById = new Map();
+        stableFamilies.forEach((family) => {
+            const { id: marriageId, parents, children } = family;
+            if (familyById.has(marriageId)) return;
+            familyById.set(marriageId, family);
 
             nodes.push({ id: marriageId, type: 'marriage' });
 
-            edges.push({ id: `edge-${parent1}-${marriageId}`, source: parent1, target: marriageId });
-            edges.push({ id: `edge-${parent2}-${marriageId}`, source: parent2, target: marriageId });
+            parents.forEach(parentId => {
+                edges.push({ id: `edge-${parentId}-${marriageId}`, source: parentId, target: marriageId });
+            });
 
             children.forEach(childId => {
+                if (!stablePeople[childId]) return;
                 edges.push({ id: `edge-${marriageId}-${childId}`, source: marriageId, target: childId });
             });
         });
@@ -364,67 +380,45 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
         });
 
         initialMarriagePositions.forEach((pos, nodeId) => {
-            // Extract parent IDs from nodeId like "marriage-parent1-parent2"
-            const parts = nodeId.split('-');
-            if (parts.length >= 3) {
-                const parent1Id = parts.slice(1, -1).join('-'); // Handle IDs with dashes
-                const parent2Id = parts[parts.length - 1];
-
-                // Find this marriage in stableMarriages
-                const marriage = stableMarriages.find(m =>
-                    m.length >= 2 &&
-                    ((m[0] === parent1Id && m[1] === parent2Id) ||
-                     (m[0] === parent2Id && m[1] === parent1Id))
-                );
-
-                if (marriage && marriage.length >= 2) {
-                    const parentGen = generationData.personGeneration.get(marriage[0]) || 0;
-                    const yOffset = generationYOffsets.get(parentGen) || 0;
-
-                    const parent1Pos = positions.get(marriage[0]);
-                    const parent2Pos = positions.get(marriage[1]);
-
-                    let xPos = pos.x;
-                    let yPos = pos.y + yOffset;
-
-                    if (parent1Pos && parent2Pos) {
-                        const parent1CenterX = parent1Pos.x + CARD_WIDTH / 2;
-                        const parent2CenterX = parent2Pos.x + CARD_WIDTH / 2;
-                        xPos = (parent1CenterX + parent2CenterX) / 2;
-
-                        const parent1BottomY = parent1Pos.y + CARD_HEIGHT;
-                        const parent2BottomY = parent2Pos.y + CARD_HEIGHT;
-                        yPos = (parent1BottomY + parent2BottomY) / 2;
-                    }
-
-                    const customPos = marriageNodePositions.get(nodeId);
-                    if (customPos) {
-                        xPos = customPos.x;
-                        yPos = customPos.y;
-                    }
-
-                    calculatedMarriageNodePositions.set(nodeId, {
-                        x: xPos,
-                        y: yPos,
-                        size: MARRIAGE_SIZE
-                    });
-                } else {
-                    calculatedMarriageNodePositions.set(nodeId, pos);
-                }
+            const family = familyById.get(nodeId);
+            if (!family) {
+                calculatedMarriageNodePositions.set(nodeId, pos);
+                return;
             }
+
+            const parentGen = generationData.personGeneration.get(family.parents[0]) || 0;
+            const yOffset = generationYOffsets.get(parentGen) || 0;
+            const parentPositions = family.parents.map(id => positions.get(id)).filter(Boolean);
+
+            let xPos = pos.x;
+            let yPos = pos.y + yOffset;
+
+            if (parentPositions.length === family.parents.length && parentPositions.length > 0) {
+                // Centred under the partners (or under the one parent).
+                xPos = parentPositions.reduce((sum, p) => sum + p.x + CARD_WIDTH / 2, 0) / parentPositions.length;
+                yPos = parentPositions.reduce((sum, p) => sum + p.y + CARD_HEIGHT, 0) / parentPositions.length;
+                if (parentPositions.length === 1) yPos += 40;
+            }
+
+            const customPos = marriageNodePositions.get(nodeId);
+            if (customPos) {
+                xPos = customPos.x;
+                yPos = customPos.y;
+            }
+
+            calculatedMarriageNodePositions.set(nodeId, {
+                x: xPos,
+                y: yPos,
+                size: MARRIAGE_SIZE
+            });
         });
 
         const personMarriages = new Map();
-        stableMarriages.forEach((marriage, idx) => {
-            if (marriage.length < 2) return;
-            const [parent1, parent2] = marriage;
-            const marriageId = `marriage-${parent1}-${parent2}`;
-
-            if (!personMarriages.has(parent1)) personMarriages.set(parent1, []);
-            if (!personMarriages.has(parent2)) personMarriages.set(parent2, []);
-
-            personMarriages.get(parent1).push({ idx, spouse: parent2, marriageId });
-            personMarriages.get(parent2).push({ idx, spouse: parent1, marriageId });
+        stableFamilies.forEach(({ index: idx, id: marriageId, parents }) => {
+            parents.forEach(parentId => {
+                if (!personMarriages.has(parentId)) personMarriages.set(parentId, []);
+                personMarriages.get(parentId).push({ idx, marriageId });
+            });
         });
 
         const MARRIAGE_STACK_OFFSET = 40;
@@ -464,7 +458,7 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
             MARRIAGE_SIZE,
             marriagesPerGeneration
         };
-    }, [generationData, stableMarriages, nodePositions, marriageNodePositions]);
+    }, [generationData, stableFamilies, stablePeople, nodePositions, marriageNodePositions]);
 
     // Extract horizontal and vertical segments from SVG path
     const extractSegments = (path) => {
@@ -590,16 +584,11 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
         const { positions, marriageNodePositions, CARD_WIDTH, CARD_HEIGHT } = layout;
 
         const personMarriagesMap = new Map();
-        treeData.mariages.forEach((marriage, idx) => {
-            if (marriage.length < 2) return;
-            const [parent1, parent2] = marriage;
-            const marriageId = `marriage-${parent1}-${parent2}`;
-
-            if (!personMarriagesMap.has(parent1)) personMarriagesMap.set(parent1, []);
-            if (!personMarriagesMap.has(parent2)) personMarriagesMap.set(parent2, []);
-
-            personMarriagesMap.get(parent1).push({ marriageId, spouse: parent2 });
-            personMarriagesMap.get(parent2).push({ marriageId, spouse: parent1 });
+        currentFamilies.forEach(({ id: marriageId, parents }) => {
+            parents.forEach(parentId => {
+                if (!personMarriagesMap.has(parentId)) personMarriagesMap.set(parentId, []);
+                personMarriagesMap.get(parentId).push({ marriageId });
+            });
         });
 
         personMarriagesMap.forEach((marriages, personId) => {
@@ -627,56 +616,39 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
             return (marriageIndex + 1) / (totalMarriages + 1);
         };
 
-        treeData.mariages.forEach((marriage, marriageIdx) => {
-            if (marriage.length < 2) return;
+        const seenFamilies = new Set();
+        currentFamilies.forEach(({ id: marriageNodeId, marriage, parents, children: childrenIds }) => {
+            if (seenFamilies.has(marriageNodeId)) return;
+            seenFamilies.add(marriageNodeId);
 
-            const [parent1Id, parent2Id, ...childrenIds] = marriage;
-            const p1Pos = positions.get(parent1Id);
-            const p2Pos = positions.get(parent2Id);
-            const marriageNodeId = `marriage-${parent1Id}-${parent2Id}`;
+            const [parent1Id, parent2Id] = marriage;
             const marriageNodePos = marriageNodePositions.get(marriageNodeId);
-
-            if (!p1Pos || !p2Pos || !marriageNodePos) return;
-
-            const p1Offset = getConnectionOffset(parent1Id, marriageNodeId);
-            const p2Offset = getConnectionOffset(parent2Id, marriageNodeId);
-
-            const p1ConnectX = p1Pos.x + (CARD_WIDTH * p1Offset);
-            const p1BottomY = p1Pos.y + CARD_HEIGHT;
-            const p2ConnectX = p2Pos.x + (CARD_WIDTH * p2Offset);
-            const p2BottomY = p2Pos.y + CARD_HEIGHT;
-
-            const p1CenterX = p1Pos.x + CARD_WIDTH / 2;
-            const p2CenterX = p2Pos.x + CARD_WIDTH / 2;
-
-            const leftParent = p1CenterX < p2CenterX ?
-                { id: parent1Id, x: p1ConnectX, y: p1BottomY } :
-                { id: parent2Id, x: p2ConnectX, y: p2BottomY };
-            const rightParent = p1CenterX < p2CenterX ?
-                { id: parent2Id, x: p2ConnectX, y: p2BottomY } :
-                { id: parent1Id, x: p1ConnectX, y: p1BottomY };
-
-            const isMarriageHighlighted = selectedPerson && (parent1Id === selectedPerson || parent2Id === selectedPerson);
-
-            lines.push({
-                key: `left-parent-to-marriage-${parent1Id}-${parent2Id}`,
-                path: `M ${leftParent.x} ${leftParent.y} L ${leftParent.x} ${marriageNodePos.y} L ${marriageNodePos.x} ${marriageNodePos.y}`,
-                type: 'marriage',
-                highlighted: isMarriageHighlighted,
-                relatedPeople: [parent1Id, parent2Id],
-                marriageId: marriageNodeId
+            const parentPoints = parents.map(parentId => {
+                const pos = positions.get(parentId);
+                if (!pos) return null;
+                const offset = getConnectionOffset(parentId, marriageNodeId);
+                return { id: parentId, x: pos.x + CARD_WIDTH * offset, y: pos.y + CARD_HEIGHT, centreX: pos.x + CARD_WIDTH / 2 };
             });
 
-            lines.push({
-                key: `right-parent-to-marriage-${parent1Id}-${parent2Id}`,
-                path: `M ${rightParent.x} ${rightParent.y} L ${rightParent.x} ${marriageNodePos.y} L ${marriageNodePos.x} ${marriageNodePos.y}`,
-                type: 'marriage',
-                highlighted: isMarriageHighlighted,
-                relatedPeople: [parent1Id, parent2Id],
-                marriageId: marriageNodeId
-            });
+            if (!marriageNodePos || parentPoints.some(point => !point)) return;
 
-            childrenIds.forEach((childId, childIdx) => {
+            const isMarriageHighlighted = selectedPerson && parents.includes(selectedPerson);
+
+            // Left partner first, so the keys stay the same as before.
+            parentPoints
+                .sort((a, b) => a.centreX - b.centreX)
+                .forEach((point, side) => {
+                    lines.push({
+                        key: `${side === 0 ? 'left' : 'right'}-parent-to-marriage-${parent1Id}-${parent2Id}`,
+                        path: `M ${point.x} ${point.y} L ${point.x} ${marriageNodePos.y} L ${marriageNodePos.x} ${marriageNodePos.y}`,
+                        type: 'marriage',
+                        highlighted: isMarriageHighlighted,
+                        relatedPeople: parents,
+                        marriageId: marriageNodeId
+                    });
+                });
+
+            childrenIds.forEach((childId) => {
                 const childPos = positions.get(childId);
                 if (!childPos) return;
 
@@ -686,14 +658,14 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
                 const intermediateY = (marriageNodePos.y + childTopY) / 2;
 
                 const isParentChildHighlighted = selectedPerson &&
-                    (parent1Id === selectedPerson || parent2Id === selectedPerson || childId === selectedPerson);
+                    (parents.includes(selectedPerson) || childId === selectedPerson);
 
                 lines.push({
                     key: `marriage-to-child-${marriageNodeId}-${childId}`,
                     path: `M ${marriageNodePos.x} ${marriageNodePos.y} L ${marriageNodePos.x} ${intermediateY} L ${childCenterX} ${intermediateY} L ${childCenterX} ${childTopY}`,
                     type: 'parent',
                     highlighted: isParentChildHighlighted,
-                    relatedPeople: [parent1Id, parent2Id, childId],
+                    relatedPeople: [...parents, childId],
                     marriageId: marriageNodeId
                 });
             });
@@ -766,20 +738,14 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
         });
 
         return processedLines;
-    }, [layout, treeData, selectedPerson]);
+    }, [layout, currentFamilies, selectedPerson]);
 
     const marriageNodes = useMemo(() => {
         const nodes = [];
         const { marriageNodePositions } = layout;
 
         // Build a set of current marriage IDs from current data
-        const currentMarriageIds = new Set();
-        treeData.mariages.forEach(marriage => {
-            if (marriage.length >= 2) {
-                const marriageId = `marriage-${marriage[0]}-${marriage[1]}`;
-                currentMarriageIds.add(marriageId);
-            }
-        });
+        const currentMarriageIds = new Set(currentFamilies.map(family => family.id));
 
         marriageNodePositions.forEach((pos, nodeId) => {
             // Only include marriage nodes that exist in current data
@@ -794,24 +760,10 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
         });
 
         return nodes;
-    }, [layout, treeData.mariages]);
+    }, [layout, currentFamilies]);
 
     // OPTIMIZATION: Pre-calculate all relationships to avoid expensive recalculation on every render
-    const relationshipsMap = useMemo(() => {
-        const map = new Map();
-        if (!treeData.homePerson || !window.calculateRelationship) return map;
-
-        Object.keys(treeData.people).forEach(personId => {
-            if (personId !== treeData.homePerson) {
-                const relationship = window.calculateRelationship(treeData.homePerson, personId, treeData);
-                if (relationship) {
-                    map.set(personId, relationship);
-                }
-            }
-        });
-
-        return map;
-    }, [treeData]);
+    const relationshipsMap = useMemo(() => relationshipsToHome(treeData), [treeData]);
 
     // OPTIMIZATION: Calculate visible viewport bounds to cull off-screen nodes
     const visibleElements = useMemo(() => {
@@ -944,7 +896,6 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
                     setDraggingNode(personId);
                     const pos = layout.positions.get(personId);
                     if (pos) {
-                        const rect = personCard.getBoundingClientRect();
                         const canvasRect = containerRef.current.getBoundingClientRect();
                         const clickX = (e.clientX - canvasRect.left - viewTransform.x) / viewTransform.scale;
                         const clickY = (e.clientY - canvasRect.top - viewTransform.y) / viewTransform.scale;
@@ -957,7 +908,6 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
                     setDraggingNode(personId);
                     const pos = layout.positions.get(personId);
                     if (pos) {
-                        const rect = personCard.getBoundingClientRect();
                         const canvasRect = containerRef.current.getBoundingClientRect();
                         const clickX = (e.clientX - canvasRect.left - viewTransform.x) / viewTransform.scale;
                         const clickY = (e.clientY - canvasRect.top - viewTransform.y) / viewTransform.scale;
@@ -1029,7 +979,6 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
 
                 if (oldPos) {
                     const deltaX = newX - oldPos.x;
-                    const deltaY = newY - oldPos.y;
 
                     // Move all selected nodes by the same delta
                     setNodePositions(prev => {
@@ -1118,13 +1067,9 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
             });
 
             // Auto-select marriage nodes that connect selected people
-            treeData.mariages.forEach((marriage, idx) => {
-                if (marriage.length < 2) return;
-                const [parent1, parent2, ...children] = marriage;
-                const marriageId = `marriage-${parent1}-${parent2}`;
-
-                // Select marriage if both parents are selected
-                if (parent1 && parent2 && newSelectedNodes.has(parent1) && newSelectedNodes.has(parent2)) {
+            currentFamilies.forEach(({ id: marriageId, parents }) => {
+                // Select the family's node when all of its partners are selected
+                if (parents.every(parentId => newSelectedNodes.has(parentId))) {
                     newSelectedNodes.add(marriageId);
                 }
             });
@@ -1136,7 +1081,7 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
 
         setIsDragging(false);
         setDraggingNode(null);
-    }, [selectionRect, selectionStart, layout, treeData]);
+    }, [selectionRect, selectionStart, layout, currentFamilies, setSelectedNodes]);
 
     const getTouchDistance = (touch1, touch2) => {
         const dx = touch1.clientX - touch2.clientX;
@@ -1336,13 +1281,14 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
         setNodePositions(new Map());
         setMarriageNodePositions(new Map());
         // Update stable data to trigger full regeneration
+        stableStructureRef.current = structureKey(treeData);
         setStableMarriages(treeData.mariages);
         setStablePeople(treeData.people);
         // Reset zoom after a short delay to allow layout to recalculate
         setTimeout(() => {
             zoomToFit();
         }, 100);
-    }, [zoomToFit, treeData.mariages, treeData.people]);
+    }, [zoomToFit, treeData]);
 
     const zoomIn = useCallback(() => {
         if (!viewTransform || !containerRef.current) return;
@@ -1420,21 +1366,6 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
         }
     }, [layout, initialZoomSet]);
 
-    const getInitials = (name) => {
-        if (!name) return '?';
-        return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-    };
-
-    const formatDate = (dateStr) => {
-        if (!dateStr) return '';
-        const date = new Date(dateStr);
-        return date.toLocaleDateString('en-AU', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric'
-        });
-    };
-
     const handleMinimapClick = useCallback((canvasX, canvasY) => {
         if (!containerRef.current || !viewTransform) return;
 
@@ -1453,28 +1384,44 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
         }));
     }, [viewTransform]);
 
+    // React listens for wheel and touch events passively, so preventDefault()
+    // in a React handler can't stop the page from scrolling or zooming as
+    // well. These three are attached directly, as non-passive listeners, and
+    // always call the latest handler.
+    const nativeHandlers = useRef({});
+    nativeHandlers.current = { wheel: handleWheel, touchstart: handleTouchStart, touchmove: handleTouchMove };
+    useEffect(() => {
+        const element = containerRef.current;
+        if (!element) return undefined;
+        const listeners = ['wheel', 'touchstart', 'touchmove'].map(type => {
+            const listener = (event) => nativeHandlers.current[type](event);
+            element.addEventListener(type, listener, { passive: false });
+            return [type, listener];
+        });
+        return () => listeners.forEach(([type, listener]) => element.removeEventListener(type, listener));
+    }, []);
+
     return (
         <div
             className="generational-view-container"
             ref={containerRef}
-            onWheel={handleWheel}
             onMouseDown={handleMouseDown}
             onMouseMove={handleMouseMove}
             onMouseUp={handleMouseUp}
             onMouseLeave={handleMouseUp}
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
             onTouchEnd={handleTouchEnd}
             style={{ cursor: isLocked ? 'default' : (draggingNode ? 'grabbing' : (isDragging ? 'grabbing' : 'grab')), touchAction: 'none' }}
         >
             <div className="gen-view-controls">
-                <button className="gen-control-btn" onClick={zoomIn} title="Zoom in">+</button>
-                <button className="gen-control-btn" onClick={zoomOut} title="Zoom out">−</button>
-                <button className="gen-control-btn" onClick={resetView} title="Fit to screen">⛶</button>
+                <button className="gen-control-btn" onClick={zoomIn} title="Zoom in" aria-label="Zoom in">+</button>
+                <button className="gen-control-btn" onClick={zoomOut} title="Zoom out" aria-label="Zoom out">−</button>
+                <button className="gen-control-btn" onClick={resetView} title="Fit to screen" aria-label="Fit to screen">⛶</button>
                 <button
                     className={`gen-control-btn ${isLocked ? 'active' : ''}`}
                     onClick={() => setIsLocked(!isLocked)}
                     title={isLocked ? "Unlock" : "Lock"}
+                    aria-label={isLocked ? 'Unlock moving people' : 'Lock moving people'}
+                    aria-pressed={isLocked}
                 >
                     {isLocked ? '🔒' : '🔓'}
                 </button>
@@ -1482,6 +1429,7 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
                     className="gen-control-btn"
                     onClick={recalculateLayout}
                     title="Recalculate layout (reset all custom positions)"
+                    aria-label="Recalculate layout"
                 >
                     ↻
                 </button>
@@ -1544,11 +1492,11 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
 
                         if (!person || !pos) return null;
 
-                        const birthEvent = person.events?.find(e => e.type === '$_BIRTH');
-                        const deathEvent = person.events?.find(e => e.type === '$_DEATH');
+                        const birthEvent = findEvent(person, '$_BIRTH');
+                        const deathEvent = findEvent(person, '$_DEATH');
                         const isDeceased = !!deathEvent;
-                        const avatarClass = person.gender === 'MALE' ? 'avatar-male' :
-                                          person.gender === 'FEMALE' ? 'avatar-female' : 'avatar-other';
+                        const avatarClass = avatarClassFor(person);
+                        const maiden = birthSurname(person);
 
                         const isHomePerson = treeData.homePerson === personId;
                         const relationship = relationshipsMap.get(personId) || null;
@@ -1565,10 +1513,14 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
                                     top: `${pos.y}px`,
                                     width: `${pos.width}px`
                                 }}
+                                role="button"
+                                tabIndex={0}
+                                aria-pressed={selectedPerson === personId}
                                 onClick={(e) => {
                                     e.stopPropagation();
                                     onSelectPerson(personId);
                                 }}
+                                onKeyDown={onActivateKey(() => onSelectPerson(personId))}
                             >
                                 <div className={`node-avatar ${avatarClass}`}>
                                     {getInitials(person.name)}
@@ -1583,7 +1535,7 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
                                 </div>
                                 <div className="node-surname">
                                     {person.surname}
-                                    {person.maidenName && ` (née ${person.maidenName})`}
+                                    {maiden && ` (née ${maiden})`}
                                 </div>
                                 {relationship && (
                                     <div style={{
@@ -1634,20 +1586,14 @@ const GenerationalView = ({ treeData, selectedPerson, onSelectPerson, getGenerat
             </div>
             )}
 
-            {/* Legend */}
-            {window.Legend && <window.Legend />}
+            <Legend />
 
-            {/* Minimap */}
-            {window.GenerationalMinimap && (
-                <window.GenerationalMinimap
-                    layout={layout}
-                    viewTransform={viewTransform}
-                    containerRef={containerRef}
-                    onViewportClick={handleMinimapClick}
-                />
-            )}
+            <GenerationalMinimap
+                layout={layout}
+                viewTransform={viewTransform}
+                containerRef={containerRef}
+                onViewportClick={handleMinimapClick}
+            />
         </div>
     );
-};
-
-window.GenerationalView = GenerationalView;
+}

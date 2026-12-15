@@ -1,4 +1,4 @@
-const Legend = () => {
+export default function Legend() {
     return (
         <div className="family-tree-legend">
             <div className="legend-title">Line Types</div>
@@ -30,6 +30,4 @@ const Legend = () => {
             </div>
         </div>
     );
-};
-
-window.Legend = Legend;
+}

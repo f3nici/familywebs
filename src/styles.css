@@ -2166,3 +2166,96 @@
                 height: 110px;
             }
         }
+
+        /* Event notes and person attributes (FamilyBushes fields) */
+        .event-comment {
+            margin-top: 4px;
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            white-space: pre-wrap;
+        }
+
+        .attribute-list {
+            display: grid;
+            gap: 8px;
+            margin: 0;
+        }
+
+        .attribute-item {
+            display: grid;
+            grid-template-columns: minmax(90px, 40%) 1fr;
+            gap: 12px;
+            font-size: 0.9rem;
+        }
+
+        .attribute-item dt {
+            color: var(--text-muted);
+        }
+
+        .attribute-item dd {
+            margin: 0;
+            color: var(--text-primary);
+            overflow-wrap: anywhere;
+        }
+
+        .welcome-hint {
+            margin-top: 16px;
+            font-size: 0.875rem;
+            color: var(--text-muted);
+        }
+
+        /* Export format menu */
+        .export-menu-container {
+            position: relative;
+        }
+
+        .export-menu {
+            position: absolute;
+            right: 0;
+            top: calc(100% + 6px);
+            z-index: 200;
+            min-width: 240px;
+            padding: 6px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-hover);
+        }
+
+        .export-menu-item {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            width: 100%;
+            padding: 10px 12px;
+            border: 0;
+            border-radius: var(--radius-sm, 6px);
+            background: transparent;
+            color: var(--text-primary);
+            font: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+
+        .export-menu-item span {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        .export-menu-item:hover,
+        .export-menu-item:focus-visible {
+            background: var(--bg-selected);
+        }
+
+        /* Keyboard focus for clickable cards and rows */
+        [role="button"]:focus-visible,
+        .toggle-switch:focus-visible {
+            outline: 2px solid var(--primary);
+            outline-offset: 2px;
+        }
+
+        .toggle-switch {
+            padding: 0;
+            flex-shrink: 0;
+        }

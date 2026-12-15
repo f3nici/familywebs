@@ -1,0 +1,30 @@
+# Familywebs from the published image.
+#
+#     docker compose up -d
+#
+# Without the family.json mount, the app is the full editor and
+# keeps each visitor's tree in their own browser. With it, the app opens that
+# tree read-only for everyone (no editing, import or export), which is how
+# to share a tree with family. Export the tree as JSON from the editor and
+# save it next to this file as family.json.
+
+services:
+  familywebs:
+    image: ghcr.io/f3nici/familywebs:latest
+    container_name: familywebs
+    restart: unless-stopped
+    # nginx runs as uid 101 and needs no capabilities and no writable image:
+    # the two tmpfs mounts are the only places it writes to.
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:uid=101,gid=101,mode=0700
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
+    ports:
+      # host:container; change the host side to whatever your proxy expects.
+      - "8090:8080"
+    volumes:
+      - ./family.json:/var/www/html/family.json:ro

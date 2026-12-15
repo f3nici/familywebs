@@ -1,6 +1,7 @@
-const GenerationalMinimap = ({ layout, viewTransform, containerRef, onViewportClick }) => {
-    const { useMemo, useCallback } = React;
-    const canvasRef = React.useRef(null);
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+
+export default function GenerationalMinimap({ layout, viewTransform, containerRef, onViewportClick }) {
+    const canvasRef = useRef(null);
 
     const minimapWidth = 200;
     const minimapHeight = 150;
@@ -80,11 +81,12 @@ const GenerationalMinimap = ({ layout, viewTransform, containerRef, onViewportCl
     }, [viewTransform, bounds, scale, containerRef]);
 
     // Draw minimap
-    React.useEffect(() => {
+    useEffect(() => {
         const canvas = canvasRef.current;
         if (!canvas || !layout) return;
 
         const ctx = canvas.getContext('2d');
+        if (!ctx) return;
         const dpr = window.devicePixelRatio || 1;
 
         // Set canvas size accounting for device pixel ratio
@@ -101,7 +103,6 @@ const GenerationalMinimap = ({ layout, viewTransform, containerRef, onViewportCl
         const computedStyle = getComputedStyle(document.documentElement);
         const bgCard = computedStyle.getPropertyValue('--bg-card').trim();
         const accentWarm = computedStyle.getPropertyValue('--accent-warm').trim();
-        const accentSage = computedStyle.getPropertyValue('--accent-sage').trim();
         const primary = computedStyle.getPropertyValue('--primary').trim();
 
         // Draw background
@@ -173,6 +174,4 @@ const GenerationalMinimap = ({ layout, viewTransform, containerRef, onViewportCl
             )}
         </div>
     );
-};
-
-window.GenerationalMinimap = GenerationalMinimap;
+}
