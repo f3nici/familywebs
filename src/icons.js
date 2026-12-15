@@ -1,0 +1,23 @@
+// The app's icons. Emoji keep the bundle small and need no icon font.
+export const Icons = {
+    tree: '🌳',
+    search: '🔍',
+    plus: '+',
+    edit: '✏️',
+    trash: '🗑️',
+    download: '⬇️',
+    upload: '⬆️',
+    close: '×',
+    birth: '👶',
+    death: '✝',
+    marriage: '💍',
+    person: '👤',
+    male: '♂',
+    female: '♀',
+    list: '☰',
+    grid: '⊞',
+    eye: '👁',
+    home: '🏠',
+    help: '?',
+    multiSelect: '⬚',
+};

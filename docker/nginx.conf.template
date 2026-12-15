@@ -1,0 +1,72 @@
+# Familywebs: the container's server block.
+#
+# Rendered by the stock nginx entrypoint (20-envsubst-on-templates.sh), which
+# substitutes only PORT (see NGINX_ENVSUBST_FILTER in the Dockerfile).
+
+# Cache lifetimes live in a map rather than in per-location add_header lines:
+# a location with its own add_header drops every header set on the server,
+# which would quietly lose the security headers.
+map $uri $familywebs_cache_control {
+    default                "no-cache";
+    # Vite puts a content hash in every file name under /assets/.
+    ~^/assets/             "public, max-age=31536000, immutable";
+    # The shared tree must always be the copy on disk now.
+    /family.json           "no-store";
+}
+
+server {
+    listen       ${PORT};
+    server_name  _;
+
+    root  /var/www/html;
+    index index.html;
+
+    charset       utf-8;
+    server_tokens off;
+    absolute_redirect off;
+
+    # Everything runs from this origin: scripts, styles, fonts and the shared
+    # family.json. React Flow positions nodes with inline styles, hence
+    # 'unsafe-inline' for styles only.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options DENY always;
+    add_header Referrer-Policy no-referrer always;
+    add_header Permissions-Policy "geolocation=(), camera=(), microphone=(), payment=(), usb=(), interest-cohort=()" always;
+    add_header Cross-Origin-Opener-Policy same-origin always;
+    add_header Cache-Control $familywebs_cache_control always;
+
+    # A static app only ever needs GET and HEAD.
+    if ($request_method !~ ^(GET|HEAD)$) {
+        return 405;
+    }
+
+    gzip            on;
+    gzip_vary       on;
+    gzip_min_length 512;
+    gzip_comp_level 6;
+    gzip_proxied    any;
+    gzip_types      text/plain text/css application/javascript application/json image/svg+xml;
+
+    # Hidden files (.git, .env and the like) are never served.
+    location ~ /\.(?!well-known/) {
+        return 404;
+    }
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Present only when a tree is mounted for read-only sharing. A missing
+    # file must be a real 404, never index.html, or the app would take the
+    # page for a tree.
+    location = /family.json {
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

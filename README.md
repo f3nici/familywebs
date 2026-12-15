@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/logo.png" alt="Family Webs Logo" width="200"/>
+  <img src="docs/logo.png" alt="Family Webs Logo" width="200"/>
 
   # Family Webs
 
@@ -11,247 +11,122 @@
 
 ---
 
-## 📖 About
+## About
 
-**Family Webs** is a visual family tree builder inspired by FamilyBushes. It renders clean relationship maps, supports fluid layouts, and handles complex structures like remarriages, step-families, and half-siblings. Trees are stored as JSON and can be imported and exported freely.
+**Family Webs** is a visual family tree builder inspired by [FamilyBushes](https://familybushes.com). It draws clean relationship maps and handles remarriages, step-families, half-siblings and single parents.
 
-This tool is **entirely browser-based** with no backend required, making it lightweight, fast, and privacy-friendly.
+It runs entirely in the browser. There is no backend and no account: your tree is saved in your own browser, and you export it to a file to keep a copy.
 
----
+## Features
 
-## ✨ Features
+* **Two views:** a free-form web you can drag around, and a generational tree laid out by generation
+* **Complex families:** remarriages, step and half relations, and families with one known parent
+* **Relationships to a home person:** pick anyone and every other person shows how they're related ("2nd Cousin 1x Removed", "Great-aunt")
+* **FamilyBushes compatible:** opens and saves FamilyBushes `.fbft` files, and its JSON
+* **Read-only sharing:** serve a tree with the container image and family can browse it without editing
+* **Autosave in the browser**, including where you've dragged people
+* Light and dark themes, keyboard accessible, works on phones
 
-* 🌳 **Create and edit full family trees** with an intuitive interface
-* 👨‍👩‍👧‍👦 **Supports complex relationships**: remarriages, step relations, and blended families
-* 🎨 **Fluid map layout** that visually arranges families automatically
-* 📦 **JSON import and export** for easy data portability
-* 🔄 **Compatible with FamilyBushes JSON format**
-* 👁️ **View-only and editable modes** for sharing and collaboration
-* 🚀 **Entirely browser-based** with no backend or database needed
-* ⚡ **Lightweight and fast** with minimal dependencies
+## Quick start with Docker
 
----
-
-## 🚀 Quick Start
-
-### Option 1: Docker Compose (View-Only Deployment)
-
-The easiest way to deploy Family Webs in **view-only mode** is using Docker Compose. This is perfect for sharing a family tree publicly without allowing edits.
-
-The `viewonly` branch is a special deployment branch that:
-- Contains a pre-configured `family.json` file with your family tree data
-- Runs in read-only mode (no editing capabilities)
-- Automatically updates when changes are pushed to the branch
-- Perfect for static hosting and public sharing
-
-**Create a `docker-compose.yml` file:**
+The image is published to `ghcr.io/f3nici/familywebs` for `amd64` and `arm64`.
 
 ```yaml
 services:
-  fetcher:
-    image: alpine/git
-    entrypoint: /bin/sh
-    command: >
-      -c '
-        if [ ! -d /site/.git ]; then
-          git clone -b viewonly https://github.com/f3nici/familywebs.git /site;
-        else
-          cd /site && git fetch && git checkout viewonly && git pull origin viewonly;
-        fi
-
-        if [ -f /site/family.json ]; then
-          chmod 644 /site/family.json
-        fi
-      '
-    volumes:
-      - ./site:/site
-  web:
-    image: nginx:alpine
-    volumes:
-      - ./site:/usr/share/nginx/html:ro
+  familywebs:
+    image: ghcr.io/f3nici/familywebs:latest
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    tmpfs:
+      - /tmp:uid=101,gid=101,mode=0700
+      - /etc/nginx/conf.d:uid=101,gid=101,mode=0755
     ports:
-      - 8090:80
-    depends_on:
-      - fetcher
-networks: {}
+      - "8090:8080"
+    volumes:
+      # Share one tree read-only. Leave this out for the full editor.
+      - ./family.json:/var/www/html/family.json:ro
 ```
 
-**Deploy:**
+`docker compose up -d`, then open `http://localhost:8090`.
 
-```bash
-docker-compose up -d
-```
+* **With `family.json` mounted**, everyone sees that tree read-only: no editing, import or export. To make the file, open the editor, build or import your tree, choose **Export > Family Webs (.json)** and save it next to the compose file as `family.json`. Replace the file and reload the page to update it; no restart needed.
+* **Without it**, the app is the full editor, and each visitor's tree stays in their own browser.
 
-**Access your family tree:**
+The container listens on port 8080 (set `PORT` to change it), runs nginx as a non-root user, and needs no writable filesystem beyond the two tmpfs mounts. It sends a strict Content Security Policy: the app loads nothing from other sites.
 
-```
-http://localhost:8090
-```
+> The older `viewonly` branch and its `alpine/git` + `nginx` compose file still work, but the image above replaces them.
 
-**How it works:**
-1. The `fetcher` service clones the `viewonly` branch from GitHub
-2. It ensures the `family.json` file has proper permissions
-3. The `web` service serves the static files via Nginx
-4. The site is mounted read-only (`:ro`) for security
-5. On restart, it pulls the latest changes from the `viewonly` branch
+## Using the app
 
----
+### Starting a tree
 
-### Option 2: Running Locally
+Choose **Create New Tree**, then **Add Person** and **Add Relationship**. A relationship joins two partners, or one parent on their own, and lists their children. Click anyone to see and edit their details.
 
-#### 1. Clone the repository
+### Saving
 
-```bash
-git clone https://github.com/f3nici/familywebs.git
-cd familywebs
-```
+Your tree is saved in this browser as you work. It's lost if you clear browser data or switch browser or device, so use **Export** to keep a copy:
 
-#### 2. Start a local server
+* **Family Webs (.json):** everything, including where you've placed people. Best for backups.
+* **FamilyBushes (.fbft):** opens in FamilyBushes.
 
-**Python:**
+**Import** opens either kind of file.
 
-```bash
-python -m http.server 8000
-```
+### Moving trees between Family Webs and FamilyBushes
 
-**Node:**
+Family Webs uses FamilyBushes' tree format ([FBFT](https://familybushes.com/format/explain/fbft/)). A `.fbft` file is a zip holding `family_tree.json` plus any photos and attachments; Family Webs reads the tree and leaves the photos out. Its own `.json` export is that same `family_tree.json`, with a `viewState` section added for layout, so FamilyBushes data passes through Family Webs without losing fields.
 
-```bash
-npx serve .
-```
+When saving a `.fbft`, Family Webs writes what FamilyBushes requires: full dates, events in date order, a child listed under one family only, and `MALE`, `FEMALE` or `UNKNOWN` as gender.
 
-**Open in browser:**
-
-```
-http://localhost:8000
-```
-
-> **Note:** This tool must be **served over HTTP** because browsers block module loading when opened via `file://`.
-
----
-
-## 🌐 Hosting Options
-
-Recommended static hosting platforms:
-
-* **GitHub Pages** - Free, easy setup
-* **Netlify** - Automatic deployments
-* **Vercel** - Fast global CDN
-* **Cloudflare Pages** - Excellent performance
-* **Docker** - Self-hosted with full control
-* Any static file hosting service
-
----
-
-## 📚 Usage
-
-### Creating a New Tree
-
-1. Open the hosted site
-2. Select **"New Tree"**
-3. Add people and define their family connections
-4. Use the visual interface to build relationships
-
-### Importing a Tree (FamilyBushes Compatible)
-
-The JSON format used by this project is **the same format used by FamilyBushes**.
-
-**To import a FamilyBushes tree:**
-
-1. In FamilyBushes, click **Export**
-2. You will get a file ending in `.FBFT`
-3. Use **7zip** (or any unzip tool) to extract it
-4. Inside the extracted folder you will find a JSON file
-5. Import that JSON into Family Webs
-
----
-
-## 🔧 JSON Format
-
-This project uses the **same structure as FamilyBushes** for maximum compatibility.
-
-**Example:**
+### Format in brief
 
 ```json
 {
-  "people": [
-    {
-      "id": 1,
-      "name": "John Smith",
-      "gender": "male",
-      "birthDate": "1950-01-01",
-      "parents": [],
-      "spouses": [2],
-      "children": [3, 4]
-    },
-    {
-      "id": 2,
-      "name": "Jane Doe",
-      "gender": "female",
-      "birthDate": "1952-03-15",
-      "parents": [],
-      "spouses": [1],
-      "children": [3, 4]
-    },
-    {
-      "id": 3,
-      "name": "Alice Smith",
-      "gender": "female",
-      "birthDate": "1975-06-20",
-      "parents": [1, 2],
-      "spouses": [],
-      "children": []
-    }
-  ]
+  "schema": "https://familybushes.com/format/explain/fbft?version=1.0.0",
+  "id": "8d1f…",
+  "name": "Smith Family",
+  "credits": "",
+  "events": [],
+  "attributes": [],
+  "people": {
+    "1": { "name": "John", "surname": "Smith", "gender": "MALE",
+           "events": [{ "type": "$_BIRTH", "dateStart": "1950-01-01" }] },
+    "2": { "name": "Jane", "surname": "Smith", "surnameAssumed": "Doe", "gender": "FEMALE" },
+    "3": { "name": "Alice", "surname": "Smith", "gender": "FEMALE" }
+  },
+  "mariages": [["1", "2", "3"]],
+  "homePerson": "1"
 }
 ```
 
-**Key fields:**
-- `id`: Unique identifier for each person
-- `name`: Full name
-- `gender`: "male", "female", or "other"
-- `birthDate`: ISO date format (optional)
-- `parents`: Array of parent IDs
-- `spouses`: Array of spouse IDs
-- `children`: Array of children IDs
+`people` maps each id to a person. Each entry in `mariages` is `[partner, partner, child, child, …]`; either partner may be `null` for a single parent. Dates are `YYYY-MM-DD`, and a year on its own is written as `YYYY-01-01`.
 
-IDs reference relationships across the tree, creating the web of connections.
+## Development
 
----
+Needs Node 20.19 or later.
 
-## 🐙 Deploying to GitHub Pages
+```bash
+npm ci
+npm run dev       # local server with hot reload
+npm test          # unit tests (Vitest)
+npm run lint
+npm run build     # production build in dist/
+```
 
-1. Push the repository to GitHub
-2. Go to **Settings → Pages**
-3. Choose **Deploy from branch**
-4. Select your branch (e.g., `main`) and the root folder
-5. GitHub Pages will publish your site automatically
-6. Visit:
+Build and smoke-test the image:
 
-   ```
-   https://<username>.github.io/familywebs
-   ```
+```bash
+docker build -t familywebs:ci . && tests/smoke.sh familywebs:ci
+```
 
-7. (Optional) Add a custom domain in the settings
+### Releases
 
----
+Every push to `main` publishes `:latest` and deploys GitHub Pages. To release a version, add a `## [x.y.z]` section to `CHANGELOG.md`, then publish a release on GitHub with the tag `vx.y.z`; CI publishes `:x.y.z`, `:x.y` and `:x` and fills blank release notes from the changelog.
 
-## 🤝 Contributing
+## Acknowledgments
 
-Pull requests are welcome!
-
-1. Open an issue first to discuss the improvement
-2. Describe the enhancement in detail
-3. Submit a PR with clear commit messages
-4. Ensure compatibility with existing features
-
----
-
-## 🙏 Acknowledgments
-
-Inspired by **FamilyBushes** and built with love for genealogy enthusiasts worldwide.
-
----
+Inspired by **FamilyBushes** and built for genealogy enthusiasts everywhere.
 
 <div align="center">
   Made with ❤️ by f3nici
