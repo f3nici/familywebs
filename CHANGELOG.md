@@ -3,11 +3,6 @@
 All notable changes to Family Webs are listed here. Versions follow
 [Semantic Versioning](https://semver.org).
 
-## [Unreleased]
-
-### Changed
-- Updated to React 19.
-
 ## [1.0.0] - 2026-12-15
 
 First versioned release, and a rebuild of the app on a modern toolchain.
@@ -22,6 +17,7 @@ First versioned release, and a rebuild of the app on a modern toolchain.
 - Unit and app tests, lint, image smoke test, vulnerability scan and Dependabot.
 
 ### Changed
+- Updated to React 19.
 - Built with Vite from npm packages. No scripts, styles or fonts load from other sites, and the browser no longer compiles the app on every visit.
 - Dragged positions in both views are saved in the browser as you work, so switching views or reloading no longer loses them.
 - Deleting a person keeps the other parent linked to their children.
