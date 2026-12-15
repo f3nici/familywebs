@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Icons, icon } from '../icons.js';
+import { Lock, LockOpen, LoaderCircle, Maximize, RefreshCw, ZoomIn, ZoomOut } from 'lucide-react';
 import ReactFlow, {
     Background,
     MiniMap,
@@ -43,9 +45,7 @@ const PersonNode = ({ data, selected }) => {
             <div className="node-name-small">
                 {data.person?.name}
                 {data.isHomePerson && (
-                    <span style={{marginLeft: '6px', fontSize: '0.85em'}} title="Home Person">
-                        🏠
-                    </span>
+                    <span className="node-home" title="Home person">{Icons.home}</span>
                 )}
             </div>
             <div className="node-surname-small">
@@ -53,14 +53,7 @@ const PersonNode = ({ data, selected }) => {
                 {maiden && ` (née ${maiden})`}
             </div>
             {data.relationship && (
-                <div style={{
-                    fontSize: '0.7rem',
-                    color: 'var(--primary)',
-                    fontWeight: '500',
-                    marginTop: '2px'
-                }}>
-                    {data.relationship}
-                </div>
+                <div className="node-relationship">{data.relationship}</div>
             )}
             {(birthEvent?.dateStart || deathEvent?.dateStart) && (
                 <div className="node-dates-small">
@@ -453,17 +446,17 @@ const FluidTreeControls = ({ nodes, edges, setNodes, isLocked, setIsLocked, read
     return (
         <div className="fluid-tree-controls">
             <div className="gen-view-controls">
-                <button className="gen-control-btn mobile-hide" onClick={() => zoomIn({ duration: 200 })} title="Zoom in" aria-label="Zoom in">+</button>
-                <button className="gen-control-btn mobile-hide" onClick={() => zoomOut({ duration: 200 })} title="Zoom out" aria-label="Zoom out">−</button>
-                <button className="gen-control-btn" onClick={handleFitView} title="Fit to screen" aria-label="Fit to screen">⛶</button>
+                <button className="gen-control-btn mobile-hide" onClick={() => zoomIn({ duration: 200 })} title="Zoom in" aria-label="Zoom in">{icon(ZoomIn)}</button>
+                <button className="gen-control-btn mobile-hide" onClick={() => zoomOut({ duration: 200 })} title="Zoom out" aria-label="Zoom out">{icon(ZoomOut)}</button>
+                <button className="gen-control-btn" onClick={handleFitView} title="Fit to screen" aria-label="Fit to screen">{icon(Maximize)}</button>
                 <button
                     className={`gen-control-btn ${isLocked ? 'active' : ''}`}
                     onClick={() => setIsLocked(!isLocked)}
-                    title={isLocked ? "Unlock" : "Lock"}
+                    title={isLocked ? "Unlock: let people be moved" : "Lock: stop people being moved"}
                     aria-label={isLocked ? 'Unlock moving people' : 'Lock moving people'}
                     aria-pressed={isLocked}
                 >
-                    {isLocked ? '🔒' : '🔓'}
+                    {isLocked ? icon(Lock) : icon(LockOpen)}
                 </button>
             </div>
             {!readOnly && (
@@ -471,10 +464,10 @@ const FluidTreeControls = ({ nodes, edges, setNodes, isLocked, setIsLocked, read
                 className="organize-btn"
                 onClick={handleWebMode}
                 disabled={isApplyingWebMode}
-                title="Apply Web Mode using force-directed layout"
+                title="Lay the web out again from scratch"
             >
-                <span className="organize-icon">{isApplyingWebMode ? '⏳' : '🔄'}</span>
-                <span className="organize-text">{isApplyingWebMode ? 'Applying...' : 'Regenerate'}</span>
+                <span className={`organize-icon ${isApplyingWebMode ? 'spinning' : ''}`}>{isApplyingWebMode ? icon(LoaderCircle) : icon(RefreshCw)}</span>
+                <span className="organize-text">{isApplyingWebMode ? 'Arranging…' : 'Re-arrange'}</span>
             </button>
             )}
         </div>
@@ -604,15 +597,15 @@ const FluidTreeInner = ({ treeData, selectedPerson, onSelectPerson, getNodePosit
                 autoPanOnNodeDrag={false}
                 autoPanOnConnect={false}
             >
-                <Background color="#e5ddd2" gap={20} size={1} />
+                <Background color="var(--canvas-dot)" gap={24} size={1.2} />
                 <MiniMap
                     position="bottom-left"
-                    nodeColor={(node) => (node.type === 'personNode' ? 'var(--primary)' : 'var(--accent-warm)')}
-                    maskColor="rgba(196, 149, 106, 0.1)"
+                    nodeColor={(node) => (node.type === 'personNode' ? 'var(--minimap-node)' : 'var(--line-partner)')}
+                    maskColor="var(--minimap-mask)"
                     style={{
                         background: 'var(--bg-card)',
-                        border: '2px solid var(--border-subtle)',
-                        borderRadius: '8px'
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: '12px'
                     }}
                 />
             </ReactFlow>
@@ -633,7 +626,7 @@ export default function FluidTree({ treeData, selectedPerson, onSelectPerson, ge
     if (!treeData || !treeData.people || Object.keys(treeData.people).length === 0) {
         return (
             <div className="empty-state">
-                <div className="empty-icon">🌳</div>
+                <div className="empty-icon">{Icons.tree}</div>
                 <h3 className="empty-title">No Family Members Yet</h3>
                 <p className="empty-text">
                     Add your first family member to see the relationship lines.

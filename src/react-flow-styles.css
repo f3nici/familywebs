@@ -1,9 +1,7 @@
-/* ==========================================
-   REACT FLOW CUSTOM STYLES
-   Styles for family tree nodes and edges
-   ========================================== */
+/* React Flow (Web view) nodes and edges.
+   Person nodes are 180 x 140 to match NODE_WIDTH and NODE_HEIGHT in FluidTree.jsx,
+   and the couple node box stays 30px, so edges meet the nodes where the layout expects. */
 
-/* React Flow Container */
 .react-flow__viewport {
     background: transparent !important;
 }
@@ -16,147 +14,85 @@
     cursor: grabbing;
 }
 
-/* ==========================================
-   PERSON NODE STYLES
-   ========================================== */
+.react-flow__node {
+    font-family: var(--font-body);
+}
+
+/* ---------- Person node ---------- */
 
 .react-flow-person-node {
-    background: var(--bg-card);
-    border-radius: 16px;
-    padding: 16px 20px;
-    box-shadow: 0 4px 16px rgba(44, 36, 22, 0.1);
-    border: 2px solid transparent;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    text-align: center;
-    min-width: 160px;
     position: relative;
+    width: 180px;
+    height: 140px;
+    padding: 12px 10px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background: var(--bg-card);
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    box-shadow: var(--shadow-soft);
+    text-align: center;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .react-flow-person-node:hover {
-    transform: translateY(-4px) scale(1.02);
-    box-shadow: 0 12px 32px rgba(44, 36, 22, 0.15);
-    border-color: var(--accent-warm-light);
+    border-color: var(--border-strong);
+    box-shadow: var(--shadow-hover);
 }
 
-.react-flow-person-node.selected {
-    border-color: var(--accent-warm);
-    box-shadow: 0 0 0 4px var(--accent-warm-light), 0 12px 32px rgba(196, 149, 106, 0.3);
-    transform: translateY(-2px);
-}
-
-.react-flow-person-node.deceased::before {
-    content: '✝';
-    position: absolute;
-    top: -6px;
-    right: -6px;
-    width: 22px;
-    height: 22px;
-    background: var(--text-muted);
-    color: white;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 11px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-}
-
-/* Small node avatar */
 .node-avatar-small {
-    width: 50px;
-    height: 50px;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    margin-bottom: 6px;
     border-radius: 50%;
-    margin: 0 auto 10px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-family: var(--font-display);
-    font-size: 1.2rem;
+    font-size: 12px;
     font-weight: 600;
-    color: white;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    letter-spacing: 0.02em;
 }
 
-.node-name-small {
-    font-family: var(--font-display);
-    font-size: 0.95rem;
-    font-weight: 600;
-    color: var(--text-primary);
-    margin-bottom: 2px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.node-surname-small {
-    font-size: 0.8rem;
-    color: var(--text-secondary);
-    margin-bottom: 6px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.node-dates-small {
-    font-size: 0.7rem;
-    color: var(--text-muted);
-    line-height: 1.3;
-}
-
-/* ==========================================
-   MARRIAGE NODE STYLES
-   ========================================== */
+/* ---------- Couple node ---------- */
 
 .react-flow-marriage-node {
-    width: 30px;
-    height: 30px;
     position: relative;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.marriage-circle {
     width: 30px;
     height: 30px;
-    background: linear-gradient(135deg, var(--accent-warm) 0%, #a67d4f 100%);
-    border-radius: 50%;
-    box-shadow: 0 2px 8px rgba(196, 149, 106, 0.4);
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    border: 2px solid var(--bg-card);
+    cursor: pointer;
 }
 
 .react-flow-marriage-node:hover .marriage-circle {
-    transform: scale(1.5);
-    box-shadow: 0 6px 16px rgba(196, 149, 106, 0.7);
+    transform: translate(-50%, -50%) scale(1.25);
 }
 
 .react-flow-marriage-node.selected .marriage-circle {
-    border-color: var(--accent-warm);
-    box-shadow: 0 0 0 3px var(--accent-warm-light), 0 4px 12px rgba(196, 149, 106, 0.6);
+    box-shadow: 0 0 0 3px var(--primary);
 }
 
-/* ==========================================
-   HANDLE STYLES
-   ========================================== */
+/* ---------- Handles (kept in the DOM for edges, never shown) ---------- */
 
 .react-flow-handle {
     width: 12px !important;
     height: 12px !important;
-    background: var(--accent-sage);
-    border: 2px solid var(--bg-card);
     border-radius: 50%;
-    transition: all 0.2s ease;
-    opacity: 0; /* Hidden by default */
+    opacity: 0;
 }
 
-/* Hide handles on person nodes and marriage nodes visually but keep them in DOM for edge connections */
 .react-flow-person-node .react-flow-handle,
 .react-flow-marriage-node .react-flow-handle {
     opacity: 0 !important;
     pointer-events: none !important;
     width: 1px !important;
     height: 1px !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    border: 0 !important;
 }
 
 .react-flow-handle.handle-top {
@@ -167,335 +103,89 @@
     bottom: -6px !important;
 }
 
-.react-flow-handle:hover {
-    transform: scale(1.3);
-    background: var(--accent-warm);
-    box-shadow: 0 0 0 3px var(--accent-warm-light);
-}
-
-/* Connection indicators when dragging */
-.react-flow-handle.connecting {
-    background: var(--accent-warm);
-    box-shadow: 0 0 0 4px var(--accent-warm-light);
-}
-
-.react-flow-handle.valid {
-    background: var(--accent-sage);
-}
-
-/* ==========================================
-   EDGE STYLES
-   ========================================== */
+/* ---------- Edges ---------- */
 
 .react-flow-edge-path {
-    stroke-width: 2.5;
     fill: none;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    opacity: 0.4;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity 0.15s ease, stroke-width 0.15s ease;
 }
 
-/* Marriage edges (parent to marriage node) */
 .react-flow-edge-path.marriage-edge {
-    stroke: var(--accent-warm);
-    stroke-width: 5;
-    stroke-dasharray: 12 8;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    animation: dash-flow 5s linear infinite;
+    stroke: var(--line-partner);
+    stroke-width: 2.5;
 }
 
-/* Child edges (marriage node to children) */
 .react-flow-edge-path.child-edge {
-    stroke: var(--accent-sage);
-    stroke-width: 4.5;
-    stroke-dasharray: 10 7;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    animation: dash-flow 6s linear infinite;
+    stroke: var(--line-child);
+    stroke-width: 2;
 }
 
-/* Highlighted edges when person is selected */
-.react-flow-edge-path.highlighted {
-    opacity: 1 !important;
-    stroke-width: 6 !important;
-    filter: drop-shadow(0 0 8px currentColor);
+.react-flow__edges:has(.highlighted) .react-flow-edge-path {
+    opacity: 0.25;
 }
 
-/* Show all edges at full opacity when nothing is selected */
-.react-flow__edges:not(:has(.highlighted)) .react-flow-edge-path {
+.react-flow__edges .react-flow-edge-path.highlighted {
     opacity: 1;
+    stroke: var(--line-highlight);
+    stroke-width: 3;
 }
 
-/* Hover effects */
-.react-flow__edge:hover .react-flow-edge-path {
-    stroke-width: 6;
-    filter: drop-shadow(0 0 4px currentColor);
-}
-
+.react-flow__edge:hover .react-flow-edge-path,
 .react-flow__edge.selected .react-flow-edge-path {
-    stroke-width: 6;
-    filter: drop-shadow(0 0 6px currentColor);
+    stroke-width: 3;
 }
 
-/* Subtle animation for dashed lines */
-@keyframes dash-flow {
-    to {
-        stroke-dashoffset: -100;
-    }
-}
-
-/* ==========================================
-   REACT FLOW CONTROLS
-   ========================================== */
-
-.react-flow__controls {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-soft);
-    overflow: hidden;
-}
-
-.react-flow__controls-button {
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid var(--border-subtle);
-    color: var(--text-secondary);
-    transition: all 0.2s ease;
-    width: 40px;
-    height: 40px;
-    cursor: pointer;
-}
-
-.react-flow__controls-button:hover {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
-}
-
-.react-flow__controls-button:last-child {
-    border-bottom: none;
-}
-
-.react-flow__controls-button svg {
-    max-width: 16px;
-    max-height: 16px;
-}
-
-/* ==========================================
-   BACKGROUND PATTERN
-   ========================================== */
+/* ---------- Canvas pieces ---------- */
 
 .react-flow__background {
-    background-color: transparent;
+    background-color: var(--bg-primary);
 }
 
+.react-flow__background circle,
 .react-flow__background-pattern {
-    stroke: var(--border-subtle);
-    stroke-width: 0.5;
+    fill: var(--canvas-dot);
 }
-
-/* ==========================================
-   MINIMAP (if enabled)
-   ========================================== */
 
 .react-flow__minimap {
-    background: var(--bg-card) !important;
-    border: 2px solid var(--border-subtle) !important;
-    border-radius: var(--radius-sm) !important;
-    box-shadow: var(--shadow-soft) !important;
-}
-
-.react-flow__minimap-mask {
-    fill: var(--primary) !important;
-    fill-opacity: 0.1 !important;
+    box-shadow: var(--shadow-soft);
+    overflow: hidden;
 }
 
 .react-flow__minimap-node {
-    fill: var(--primary) !important;
     stroke: none !important;
 }
 
-/* ==========================================
-   SELECTION BOX
-   ========================================== */
-
 .react-flow__selection {
-    background: var(--accent-warm-light);
-    border: 1px solid var(--accent-warm);
+    background: var(--selection-fill);
+    border: 1px solid var(--primary);
+    border-radius: 6px;
 }
 
-/* ==========================================
-   NODE TOOLBAR (if using)
-   ========================================== */
-
-.react-flow__node-toolbar {
-    background: var(--bg-card);
-    border: 1px solid var(--border-subtle);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-soft);
-    padding: 4px;
-    display: flex;
-    gap: 4px;
+.react-flow__nodesselection-rect {
+    background: var(--selection-fill);
+    border: 1px dashed var(--primary);
 }
 
-/* ==========================================
-   EDGE LABELS (if needed)
-   ========================================== */
-
-.react-flow__edge-text {
-    font-family: var(--font-body);
-    font-size: 0.75rem;
-    fill: var(--text-secondary);
+.react-flow__node.selected > .react-flow-person-node {
+    border-color: var(--primary);
 }
 
-.react-flow__edge-textbg {
-    fill: var(--bg-card);
-}
-
-/* ==========================================
-   RESPONSIVE ADJUSTMENTS
-   ========================================== */
-
-@media (max-width: 768px) {
-    .react-flow-person-node {
-        min-width: 140px;
-        padding: 14px 16px;
-    }
-
-    .node-avatar-small {
-        width: 40px;
-        height: 40px;
-        font-size: 1rem;
-    }
-
-    .node-name-small {
-        font-size: 0.85rem;
-    }
-
-    .node-surname-small {
-        font-size: 0.75rem;
-    }
-
-    .node-dates-small {
-        font-size: 0.65rem;
-    }
-}
-
-/* ==========================================
-   FLUID TREE CONTROLS - Web Mode Button
-   ========================================== */
-
-.fluid-tree-controls {
-    position: absolute;
-    top: 20px;
-    right: 20px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--bg-card);
-    border-radius: var(--radius-md);
-    box-shadow: var(--shadow-soft);
-    border: 1px solid var(--border-subtle);
-    overflow: hidden;
-    z-index: 10;
-}
-
-.organize-btn {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 20px;
-    font-family: var(--font-body);
-    font-size: 0.9rem;
-    font-weight: 600;
-    background: linear-gradient(135deg, var(--accent-warm) 0%, #b8845a 100%);
-    color: white;
-    border: none;
-    cursor: pointer;
-    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.organize-btn:hover {
-    background: linear-gradient(135deg, #b8845a 0%, var(--accent-warm) 100%);
-    transform: translateY(-1px);
-    box-shadow: 0 4px 12px rgba(196, 149, 106, 0.4);
-}
-
-.organize-btn:active {
-    transform: translateY(0);
-}
-
-.organize-icon {
-    font-size: 1.2rem;
-    animation: pulse 2s ease-in-out infinite;
-}
-
-@keyframes pulse {
-    0%, 100% {
-        transform: scale(1);
-    }
-    50% {
-        transform: scale(1.1);
-    }
-}
-
-.organize-text {
-    font-size: 0.9rem;
-    letter-spacing: 0.02em;
-}
-
-.control-divider {
-    width: 1px;
-    height: 32px;
-    background: var(--border-subtle);
-}
-
-.organize-btn-small {
-    padding: 10px 16px;
-    font-family: var(--font-body);
-    font-size: 0.85rem;
-    font-weight: 500;
+.react-flow__attribution {
     background: transparent;
-    color: var(--text-secondary);
-    border: none;
-    cursor: pointer;
-    transition: all 0.2s ease;
+    opacity: 0.6;
 }
 
-.organize-btn-small:hover {
-    background: var(--bg-secondary);
-    color: var(--text-primary);
+.react-flow__attribution a {
+    color: var(--text-muted);
 }
 
-/* Responsive controls */
-@media (max-width: 768px) {
-    .organize-text {
-        display: none;
-    }
+/* ---------- Accessibility ---------- */
 
-    .organize-btn {
-        padding: 12px 16px;
-    }
-
-    .fluid-tree-controls {
-        top: 16px;
-        right: 16px;
-    }
-}
-
-/* ==========================================
-   ACCESSIBILITY
-   ========================================== */
-
-.react-flow-person-node:focus,
-.react-flow-marriage-node:focus {
-    outline: 2px solid var(--accent-warm);
-    outline-offset: 2px;
-}
-
-.organize-btn:focus,
-.organize-btn-small:focus {
-    outline: 2px solid var(--accent-warm);
+.react-flow-person-node:focus-visible,
+.react-flow-marriage-node:focus-visible {
+    outline: 2px solid var(--primary);
     outline-offset: 2px;
 }
 
@@ -503,13 +193,8 @@
     .react-flow-person-node,
     .react-flow-marriage-node,
     .marriage-circle,
-    .react-flow-handle,
     .react-flow-edge-path {
         transition: none;
-        animation: none;
-    }
-
-    .organize-icon {
         animation: none;
     }
 }

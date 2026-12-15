@@ -68,21 +68,21 @@ describe('editor', () => {
         mockFetch(notFound);
         localStorage.setItem('familyTreeData', JSON.stringify(sampleTree()));
         await renderApp();
-        await act(async () => { fireEvent.click(screen.getByText(/Generational View/)); });
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Generations/ })); });
         expect(document.querySelector('.gen-view-controls')).toBeTruthy();
         const saved = JSON.parse(localStorage.getItem('familyTreeData'));
         expect(Object.keys(saved.people)).toHaveLength(4);
-        await act(async () => { fireEvent.click(screen.getByText(/Web View/)); });
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Web view/ })); });
     });
 
     test('deleting a parent keeps the other parent and children together', async () => {
         mockFetch(notFound);
         localStorage.setItem('familyTreeData', JSON.stringify(sampleTree()));
         await renderApp();
-        await act(async () => { fireEvent.click(screen.getAllByText(/Delete Person/)[0]); });
+        await act(async () => { fireEvent.click(screen.getAllByText(/Delete person/i)[0]); });
         const modal = document.querySelector('.modal');
         fireEvent.change(within(modal).getByRole('listbox'), { target: { value: '2' } });
-        await act(async () => { fireEvent.click(within(modal).getByRole('button', { name: /Delete Person/ })); });
+        await act(async () => { fireEvent.click(within(modal).getByRole('button', { name: /Delete person/i })); });
         const saved = JSON.parse(localStorage.getItem('familyTreeData'));
         expect(saved.people[2]).toBeUndefined();
         expect(saved.mariages[0]).toEqual(['1', null, '3']);
@@ -92,10 +92,10 @@ describe('editor', () => {
         mockFetch(notFound);
         localStorage.setItem('familyTreeData', JSON.stringify(sampleTree()));
         await renderApp();
-        await act(async () => { fireEvent.click(screen.getByText(/^.*Help$/, { selector: 'button' })); });
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Help' })); });
         expect(screen.getByText('Saving Your Work')).toBeTruthy();
         await act(async () => { fireEvent.click(screen.getByText('Got it!')); });
-        await act(async () => { fireEvent.click(screen.getAllByText(/Add Relationship/)[0]); });
+        await act(async () => { fireEvent.click(screen.getAllByText(/Add relationship/i)[0]); });
         expect(screen.getByText('Second Partner (optional)')).toBeTruthy();
     });
 
@@ -118,7 +118,7 @@ describe('shared family.json', () => {
         expect(screen.queryByRole('switch')).toBeNull();
         expect(screen.queryByRole('button', { name: /Import/ })).toBeNull();
         expect(screen.queryByText(/Export/)).toBeNull();
-        expect(screen.queryByText(/Add Person/)).toBeNull();
+        expect(screen.queryByText(/Add person/i)).toBeNull();
         expect(JSON.parse(localStorage.getItem('familyTreeData')).name).toBe('Browser Tree');
     });
 

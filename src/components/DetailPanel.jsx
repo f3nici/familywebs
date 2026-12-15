@@ -124,16 +124,7 @@ export default function DetailPanel({ person, personId, treeData, isEditMode, on
                         {maiden && ` (née ${maiden})`}
                     </p>
                     {relationshipToHome && (
-                        <p style={{
-                            marginTop: '8px',
-                            padding: '4px 12px',
-                            background: 'var(--bg-selected)',
-                            borderRadius: '12px',
-                            fontSize: '0.85rem',
-                            color: 'var(--primary)',
-                            fontWeight: '500',
-                            display: 'inline-block'
-                        }}>
+                        <p className="detail-relationship">
                             {relationshipToHome} to {treeData.people[treeData.homePerson]?.name}
                         </p>
                     )}

@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Icons, icon } from '../icons.js';
+import { Lock, LockOpen, Maximize, RefreshCw, ZoomIn, ZoomOut } from 'lucide-react';
 import dagre from '@dagrejs/dagre';
 import Legend from './Legend.jsx';
 import GenerationalMinimap from './GenerationalMinimap.jsx';
@@ -1413,17 +1415,17 @@ export default function GenerationalView({ treeData, selectedPerson, onSelectPer
             style={{ cursor: isLocked ? 'default' : (draggingNode ? 'grabbing' : (isDragging ? 'grabbing' : 'grab')), touchAction: 'none' }}
         >
             <div className="gen-view-controls">
-                <button className="gen-control-btn" onClick={zoomIn} title="Zoom in" aria-label="Zoom in">+</button>
-                <button className="gen-control-btn" onClick={zoomOut} title="Zoom out" aria-label="Zoom out">−</button>
-                <button className="gen-control-btn" onClick={resetView} title="Fit to screen" aria-label="Fit to screen">⛶</button>
+                <button className="gen-control-btn" onClick={zoomIn} title="Zoom in" aria-label="Zoom in">{icon(ZoomIn)}</button>
+                <button className="gen-control-btn" onClick={zoomOut} title="Zoom out" aria-label="Zoom out">{icon(ZoomOut)}</button>
+                <button className="gen-control-btn" onClick={resetView} title="Fit to screen" aria-label="Fit to screen">{icon(Maximize)}</button>
                 <button
                     className={`gen-control-btn ${isLocked ? 'active' : ''}`}
                     onClick={() => setIsLocked(!isLocked)}
-                    title={isLocked ? "Unlock" : "Lock"}
+                    title={isLocked ? "Unlock: let people be moved" : "Lock: stop people being moved"}
                     aria-label={isLocked ? 'Unlock moving people' : 'Lock moving people'}
                     aria-pressed={isLocked}
                 >
-                    {isLocked ? '🔒' : '🔓'}
+                    {isLocked ? icon(Lock) : icon(LockOpen)}
                 </button>
                 <button
                     className="gen-control-btn"
@@ -1431,7 +1433,7 @@ export default function GenerationalView({ treeData, selectedPerson, onSelectPer
                     title="Recalculate layout (reset all custom positions)"
                     aria-label="Recalculate layout"
                 >
-                    ↻
+                    {icon(RefreshCw)}
                 </button>
             </div>
 
@@ -1528,9 +1530,7 @@ export default function GenerationalView({ treeData, selectedPerson, onSelectPer
                                 <div className="node-name">
                                     {person.name}
                                     {isHomePerson && (
-                                        <span style={{marginLeft: '6px', fontSize: '0.85em'}} title="Home Person">
-                                            🏠
-                                        </span>
+                                        <span className="node-home" title="Home person">{Icons.home}</span>
                                     )}
                                 </div>
                                 <div className="node-surname">
@@ -1538,14 +1538,7 @@ export default function GenerationalView({ treeData, selectedPerson, onSelectPer
                                     {maiden && ` (née ${maiden})`}
                                 </div>
                                 {relationship && (
-                                    <div style={{
-                                        fontSize: '0.75rem',
-                                        color: 'var(--primary)',
-                                        fontWeight: '500',
-                                        marginTop: '4px'
-                                    }}>
-                                        {relationship}
-                                    </div>
+                                    <div className="node-relationship">{relationship}</div>
                                 )}
                                 <div className="node-dates">
                                     {birthEvent?.dateStart && formatDate(birthEvent.dateStart)}
@@ -1568,7 +1561,7 @@ export default function GenerationalView({ treeData, selectedPerson, onSelectPer
                             width: `${selectionRect.width}px`,
                             height: `${selectionRect.height}px`,
                             border: '4px dashed var(--primary)',
-                            background: 'rgba(74, 144, 226, 0.25)',
+                            background: 'var(--selection-fill)',
                             pointerEvents: 'none'
                         }}
                     />
@@ -1576,7 +1569,7 @@ export default function GenerationalView({ treeData, selectedPerson, onSelectPer
 
                 {generationData.sortedGenerations.length === 0 && (
                     <div className="empty-state" style={{ position: 'absolute', top: 200, left: 200 }}>
-                        <div className="empty-icon">👥</div>
+                        <div className="empty-icon">{Icons.tree}</div>
                         <h3 className="empty-title">No Family Members Yet</h3>
                         <p className="empty-text">
                             Add family members and relationships to see the generational tree view.

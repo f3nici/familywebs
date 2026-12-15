@@ -102,15 +102,15 @@ export default function GenerationalMinimap({ layout, viewTransform, containerRe
         // Get computed colors
         const computedStyle = getComputedStyle(document.documentElement);
         const bgCard = computedStyle.getPropertyValue('--bg-card').trim();
-        const accentWarm = computedStyle.getPropertyValue('--accent-warm').trim();
-        const primary = computedStyle.getPropertyValue('--primary').trim();
+        const cardColor = computedStyle.getPropertyValue('--minimap-node').trim();
+        const joinColor = computedStyle.getPropertyValue('--line-partner').trim();
 
         // Draw background
         ctx.fillStyle = bgCard || '#ffffff';
         ctx.fillRect(0, 0, minimapWidth, minimapHeight);
 
         // Draw person nodes
-        ctx.fillStyle = primary || '#c4956a';
+        ctx.fillStyle = cardColor || '#CFCCC4';
         layout.positions.forEach(pos => {
             const x = (pos.x - bounds.minX) * scale;
             const y = (pos.y - bounds.minY) * scale;
@@ -122,7 +122,7 @@ export default function GenerationalMinimap({ layout, viewTransform, containerRe
 
         // Draw marriage nodes
         if (layout.marriageNodePositions) {
-            ctx.fillStyle = accentWarm || '#c4956a';
+            ctx.fillStyle = joinColor || '#0F6E6E';
             layout.marriageNodePositions.forEach(pos => {
                 const x = (pos.x - bounds.minX) * scale;
                 const y = (pos.y - bounds.minY) * scale;
