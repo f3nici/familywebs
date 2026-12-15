@@ -3,6 +3,11 @@
 All notable changes to Family Webs are listed here. Versions follow
 [Semantic Versioning](https://semver.org).
 
+## [Unreleased]
+
+### Changed
+- Updated to React 19.
+
 ## [1.0.0] - 2026-12-15
 
 First versioned release, and a rebuild of the app on a modern toolchain.
