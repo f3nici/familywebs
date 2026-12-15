@@ -23,7 +23,7 @@ It runs entirely in the browser. There is no backend and no account: your tree i
 * **FamilyBushes compatible:** opens and saves FamilyBushes `.fbft` files, and its JSON
 * **Read-only sharing:** serve a tree with the container image and family can browse it without editing
 * **Autosave in the browser**, including where you've dragged people
-* Light and dark themes, keyboard accessible, works on phones
+* Auto, Light or Dark theme (Auto follows your device), keyboard accessible, works on phones
 
 ### Using the app
 

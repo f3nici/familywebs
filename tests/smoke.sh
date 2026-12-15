@@ -60,7 +60,7 @@ for a in $assets; do
   case "$a" in http*|//*) fail "page loads from another origin: $a" ;; esac
   test "$(code "$B/${a#./}")" = 200 || fail "asset missing: $a"
 done
-js=$(printf '%s\n' "$assets" | grep -m1 '\.js$')
+js=$(printf '%s\n' "$assets" | grep -m1 'assets/.*\.js$')
 curl -fsSI "$B/${js#./}" | tr -d '\r' | grep -qi 'cache-control: public, max-age=31536000, immutable' \
   || fail "hashed assets are not cached long-term"
 

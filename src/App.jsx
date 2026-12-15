@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import logoUrl from './assets/logo-256.png';
 import { Icons, icon } from './icons.js';
-import { EllipsisVertical, Moon, Network, Rows3, Sun } from 'lucide-react';
+import { EllipsisVertical, Network, Rows3 } from 'lucide-react';
 import FluidTree from './components/FluidTree.jsx';
 import GenerationalView from './components/GenerationalView.jsx';
 import PersonListItem from './components/PersonListItem.jsx';
+import ThemeSetting from './components/ThemeSetting.jsx';
 import DetailPanel from './components/DetailPanel.jsx';
 import {
     AddMarriageModal,
@@ -16,10 +17,10 @@ import {
 import { relationshipsToHome } from './lib/family.js';
 import { looksLikeZip, readFbft, writeFbft } from './lib/fbft.js';
 import { fullName, searchText } from './lib/people.js';
+import { applyThemeChoice, readThemeChoice, saveThemeChoice } from './lib/theme.js';
 import { createEmptyTree, fileNameFor, nextPersonId, normalizeTree, parseTreeJson, serializeTree } from './lib/tree.js';
 
 const STORAGE_KEY = 'familyTreeData';
-const THEME_KEY = 'familyTreeTheme';
 const SHARED_TREE_URL = 'family.json';
 const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
 
@@ -101,7 +102,7 @@ export default function App() {
     const [showMobileFabMenu, setShowMobileFabMenu] = useState(false);
     const [showActionsMenu, setShowActionsMenu] = useState(false);
     const [isMobile, setIsMobile] = useState(() => window.innerWidth <= 900);
-    const [theme, setTheme] = useState(() => readStorage(THEME_KEY) || 'light');
+    const [theme, setTheme] = useState(readThemeChoice);
     const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
     const [selectedNodes, setSelectedNodes] = useState(new Set());
 
@@ -183,8 +184,8 @@ export default function App() {
     }, []);
 
     useEffect(() => {
-        document.documentElement.setAttribute('data-theme', theme);
-        writeStorage(THEME_KEY, theme);
+        applyThemeChoice(theme);
+        saveThemeChoice(theme);
     }, [theme]);
 
     useEffect(() => {
@@ -430,6 +431,9 @@ export default function App() {
                     <p className="welcome-hint">
                         Opens Family Webs .json files and FamilyBushes .fbft files. Your tree stays in this browser.
                     </p>
+                    <div className="welcome-theme">
+                        <ThemeSetting value={theme} onChange={setTheme} labelled />
+                    </div>
                     <input
                         ref={fileInputRef}
                         type="file"
@@ -607,15 +611,7 @@ export default function App() {
                         <span className="menu-only-label">Help</span>
                     </button>
 
-                    <button
-                        className="btn btn-ghost btn-icon-only"
-                        onClick={() => setTheme(prev => (prev === 'light' ? 'dark' : 'light'))}
-                        title={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
-                        aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
-                    >
-                        {theme === 'light' ? icon(Moon) : icon(Sun)}
-                        <span className="menu-only-label">{theme === 'light' ? 'Dark theme' : 'Light theme'}</span>
-                    </button>
+                    <ThemeSetting value={theme} onChange={setTheme} />
                 </div>
             </header>
 

@@ -15,7 +15,9 @@ disagree on an area the standard covers, the standard wins.
 
 React 19 + Vite (stays React, by decision), React Flow for the web view,
 dagre and d3-force for layout, plain CSS with custom-property tokens
-(`src/styles.css`), Vitest + Testing Library, ESLint flat config + Prettier.
+(`src/styles.css`, the Fenici Material look with Geist bundled in
+`src/assets/fonts`), the Auto / Light / Dark setting in `src/lib/theme.js`
+and `public/theme.js`, Vitest + Testing Library, ESLint flat config + Prettier.
 nginx-unprivileged in the image.
 
 ## Hard rules
