@@ -9,7 +9,7 @@ First versioned release, and a rebuild of the app on a modern toolchain.
 
 ### Added
 - Opens and saves FamilyBushes `.fbft` files, and keeps every FamilyBushes field (events, attributes, credits, photos and more) when saving JSON. Fixes #70.
-- Container image `ghcr.io/f3nici/familywebs` (amd64 and arm64): nginx as non-root, read-only filesystem, strict Content Security Policy.
+- Container image `ghcr.io/f3nici/familywebs` (amd64 and arm64): nginx as non-root, read-only filesystem, strict Content Security Policy. `:latest` follows releases and `:beta` follows `main`.
 - Read-only sharing built in: mount a `family.json` into the container and the app opens it for viewing only. Replaces the separate `viewonly` branch.
 - Families with one known parent can be added, edited and drawn in both views.
 - All of a person's dated events, event notes and attributes show in their details.

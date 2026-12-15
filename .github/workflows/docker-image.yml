@@ -2,14 +2,20 @@
 # this repository's GitHub Container Registry, so deploying is only ever
 # `docker compose pull && up -d` (or Update in Dockge).
 #
-#   pull request    -> checks, unit tests, image build, smoke test, vulnerability
-#                      scan; publishes nothing
-#   push to main    -> the same, then :latest and :sha-<short>
-#   release v1.2.3  -> the same, then :1.2.3, :1.2 and :1. Publish the release
-#                      on GitHub's website (Releases > Draft a new release, new
-#                      tag v1.2.3 on main), or push the tag v1.2.3 from git.
-#                      Release notes left blank are filled in from that
-#                      version's section of CHANGELOG.md.
+#   pull request      -> checks, unit tests, image build, smoke test,
+#                        vulnerability scan; publishes nothing
+#   push to main      -> the same, then :beta and :beta-<short sha>
+#   release published -> the same, then :1.2.3, :1.2, :1 and moves :latest.
+#                        Publish it on GitHub's website (Releases > Draft a new
+#                        release, new tag 1.2.3 or v1.2.3 on main, Publish
+#                        release). The tag must match package.json. A
+#                        pre-release pushes its version only. Release notes
+#                        left blank are filled in from that version's section
+#                        of CHANGELOG.md.
+#   run by hand       -> Actions > Build & publish Docker image > Run workflow
+#                        with a version rebuilds that release's image, for a
+#                        release whose run failed. Leave it blank to push beta
+#                        from main again.
 #
 # No secrets to set up: GITHUB_TOKEN is enough to push to this repo's registry.
 #
@@ -22,18 +28,25 @@ name: Build & publish Docker image
 on:
   push:
     branches: [main]
-    tags: ['v*']
     paths-ignore:
       - 'README.md'
       - 'CHANGELOG.md'
       - 'docs/**'
   pull_request:
     branches: [main]
-  # A release published on the website creates its tag and fires this event.
-  # The tag may fire a tag push too; both runs are safe, see concurrency.
   release:
     types: [published]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release to rebuild, e.g. 1.0.0 (blank: push beta from main)'
+        required: false
+        type: string
+      latest:
+        description: 'Also move latest to this release'
+        required: false
+        default: true
+        type: boolean
 
 env:
   REGISTRY: ghcr.io
@@ -43,13 +56,105 @@ env:
 permissions: {}
 
 concurrency:
-  group: docker-${{ github.ref }}
-  # Branch runs replace each other. Runs for a version tag wait their turn
-  # instead, so one release can't cancel its own publish halfway.
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+  group: docker-${{ github.event.release.tag_name || inputs.tag || github.ref }}
+  # Branch runs replace each other. Release runs wait their turn instead, so
+  # one release can't cancel its own publish halfway.
+  cancel-in-progress: ${{ github.event_name == 'push' || github.event_name == 'pull_request' }}
 
 jobs:
+  # Works out what this run publishes. The tag is typed by a person, so it is
+  # checked before it reaches the registry, and it has to match package.json
+  # so the image is the version it says it is.
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      ref: ${{ steps.plan.outputs.ref }}
+      mode: ${{ steps.plan.outputs.mode }}
+      version: ${{ steps.plan.outputs.version }}
+      latest: ${{ steps.plan.outputs.latest }}
+      major: ${{ steps.plan.outputs.major }}
+    steps:
+      - name: Work out the release
+        id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          PRERELEASE: ${{ github.event.release.prerelease }}
+          INPUT_TAG: ${{ inputs.tag }}
+          INPUT_LATEST: ${{ inputs.latest }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="" latest=false
+          if [ "$EVENT" = release ]; then
+            tag="$RELEASE_TAG"
+            [ "$PRERELEASE" = true ] || latest=true
+          elif [ "$EVENT" = workflow_dispatch ] && [ -n "$INPUT_TAG" ]; then
+            tag="$INPUT_TAG"
+            latest="$INPUT_LATEST"
+          fi
+          if [ -z "$tag" ]; then
+            if [ "$EVENT" = pull_request ]; then mode=none
+            elif [ "$REF" = refs/heads/main ]; then mode=beta
+            else
+              echo "::error::Beta images are only pushed from main."
+              exit 1
+            fi
+            echo "mode=$mode" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          version="${tag#[vV]}"
+          if ! printf '%s' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]{1,32})?$'; then
+            echo "::error::Refusing tag \"$tag\": use a version number such as 1.0.0 or v1.0.0."
+            exit 1
+          fi
+          # By hand, 1.0.0 and v1.0.0 both find the release, whichever its tag is.
+          if [ "$EVENT" = workflow_dispatch ]; then
+            tag=""
+            for t in "$version" "v$version"; do
+              if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$t" --silent 2>/dev/null; then
+                tag="$t"; break
+              fi
+            done
+            if [ -z "$tag" ]; then
+              echo "::error::No tag $version or v$version in this repository."
+              exit 1
+            fi
+          fi
+          # A pre-release version (1.1.0-rc.1) never moves latest.
+          case "$version" in *-*) latest=false ;; esac
+          major=true
+          case "$version" in 0.*|*-*) major=false ;; esac
+          {
+            echo "mode=release"
+            echo "ref=refs/tags/$tag"
+            echo "version=$version"
+            echo "latest=$latest"
+            echo "major=$major"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check out the release
+        if: steps.plan.outputs.mode == 'release'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ steps.plan.outputs.ref }}
+          persist-credentials: false
+
+      - name: Check the tag matches package.json
+        if: steps.plan.outputs.mode == 'release'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          have=$(node -p "require('./package.json').version")
+          if [ "$have" != "$VERSION" ]; then
+            echo "::error::Refusing $VERSION: that commit is Familywebs $have (package.json). Bump package.json and CHANGELOG.md on main first."
+            exit 1
+          fi
+
   test:
+    needs: plan
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -57,6 +162,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.plan.outputs.ref }}
           persist-credentials: false
 
       - name: Set up Node
@@ -111,8 +217,8 @@ jobs:
           trivy --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet familywebs:ci
 
   publish:
-    needs: test
-    if: github.event_name != 'pull_request'
+    needs: [plan, test]
+    if: needs.plan.outputs.mode != 'none'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -123,6 +229,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.plan.outputs.ref }}
           persist-credentials: false
 
       - name: Set up QEMU
@@ -138,24 +245,28 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      # Keeps the tags the image has always had (latest, sha-<short>, the
-      # branch or tag name) and adds x.y and x tags for releases.
+      # main:    beta, beta-<short sha>
+      # release: 1.2.3, 1.2, 1, latest (a pre-release gets 1.2.3-rc.1 only)
       - name: Work out tags and labels
         id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        env:
+          DOCKER_METADATA_SHORT_SHA_LENGTH: 7
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          flavor: |
+            latest=false
           tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,format=short
-            type=ref,event=branch
-            type=ref,event=tag
-            type=semver,pattern={{version}}
-            type=semver,pattern={{major}}.{{minor}}
-            type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
+            type=raw,value=beta,enable=${{ needs.plan.outputs.mode == 'beta' }}
+            type=sha,prefix=beta-,format=short,enable=${{ needs.plan.outputs.mode == 'beta' }}
+            type=semver,pattern={{version}},value=${{ needs.plan.outputs.version }},enable=${{ needs.plan.outputs.mode == 'release' }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.plan.outputs.version }},enable=${{ needs.plan.outputs.mode == 'release' }}
+            type=semver,pattern={{major}},value=${{ needs.plan.outputs.version }},enable=${{ needs.plan.outputs.major == 'true' }}
+            type=raw,value=latest,enable=${{ needs.plan.outputs.latest == 'true' }}
           labels: |
             org.opencontainers.image.title=familywebs
             org.opencontainers.image.description=Interactive family tree app, served by nginx.
+            org.opencontainers.image.version=${{ needs.plan.outputs.version || 'beta' }}
 
       - name: Build and push
         id: build
@@ -182,8 +293,8 @@ jobs:
           push-to-registry: true
 
   release:
-    needs: publish
-    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [plan, publish]
+    if: github.event_name == 'release'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -191,6 +302,7 @@ jobs:
       - name: Check out
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ needs.plan.outputs.ref }}
           persist-credentials: false
 
       # A release published on the website already exists, so it is left as
@@ -202,9 +314,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
+          TAG: ${{ github.event.release.tag_name }}
+          version: ${{ needs.plan.outputs.version }}
         run: |
-          version="${TAG#v}"
           awk -v v="$version" '
             /^## \[/ { if (found) exit; if (index($0, "[" v "]")) { found = 1; next } }
             found

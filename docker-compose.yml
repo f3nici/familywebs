@@ -10,6 +10,7 @@
 
 services:
   familywebs:
+    # latest is the newest release; beta is the newest passing build of main.
     image: ghcr.io/f3nici/familywebs:latest
     container_name: familywebs
     restart: unless-stopped
