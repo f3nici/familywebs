@@ -122,7 +122,7 @@ docker build -t familywebs:ci . && tests/smoke.sh familywebs:ci
 
 ### Releases
 
-Every push to `main` that passes its checks publishes `:beta` and `:beta-<short sha>`, and deploys GitHub Pages. To release a version, set it in `package.json`, add a `## [x.y.z]` section to `CHANGELOG.md`, then publish a release on GitHub with the tag `x.y.z` or `vx.y.z` on `main`. CI checks the tag matches `package.json`, publishes `:x.y.z`, `:x.y` and `:x`, moves `:latest`, and fills blank release notes from the changelog. A pre-release publishes its version only. To rebuild a release's image, run the workflow by hand with its version.
+Every push to `main` that passes its checks publishes `:beta` and `:beta-<short sha>`, and deploys GitHub Pages. To release a version, set it in `package.json`, add a `## [x.y.z]` section to `CHANGELOG.md`, and merge to `main`. Once that build is green, the Auto release workflow tags the commit `x.y.z`, publishes the GitHub release and starts the release build. Publishing a release by hand (tag `x.y.z` or `vx.y.z` on `main`) still works, and Auto release then leaves it alone. The release build checks the tag matches `package.json`, publishes `:x.y.z`, `:x.y` and `:x`, moves `:latest`, and fills blank release notes from the changelog. A pre-release publishes its version only. To rebuild a release's image, run the workflow by hand with its version.
 
 ## Acknowledgments
 
