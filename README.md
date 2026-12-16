@@ -62,7 +62,31 @@ When saving a `.fbft`, Family Webs writes what FamilyBushes requires: full dates
 
 ## Screenshots
 
-Try the [live demo](https://f3nici.github.io/familywebs).
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/tree.png" alt="A made-up family tree in the web view, with the people list beside it"></td>
+    <td width="50%"><img src="docs/screenshots/tree-dark.png" alt="The same tree in dark mode"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>The web view</sub></td>
+    <td align="center"><sub>The same, in dark</sub></td>
+  </tr>
+</table>
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/phone-welcome.png" alt="The welcome screen on a phone, with Auto, Light and Dark"></td>
+    <td width="33%"><img src="docs/screenshots/phone-tree.png" alt="The tree on a phone"></td>
+    <td width="33%"><img src="docs/screenshots/phone-tree-dark.png" alt="The tree on a phone in dark mode"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Start a tree or import one</sub></td>
+    <td align="center"><sub>On a phone</sub></td>
+    <td align="center"><sub>In dark</sub></td>
+  </tr>
+</table>
+
+<sub>Everything in these screenshots is made up. CI takes a fresh set, light and dark, desktop and phone, on every pull request. Try the [live demo](https://f3nici.github.io/familywebs).</sub>
 
 ## Quick start (Docker Compose)
 
