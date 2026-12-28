@@ -1916,7 +1916,8 @@ input[type='checkbox'] {
 
 .node-home {
     display: inline-flex;
-    margin-inline-start: 4px;
+    /* Both sides: the name may run either way. */
+    margin: 0 4px;
     vertical-align: -1px;
     color: var(--primary);
     flex-shrink: 0;
