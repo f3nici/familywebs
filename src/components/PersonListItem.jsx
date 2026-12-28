@@ -30,7 +30,9 @@ export default function PersonListItem({
             <div className={`person-avatar ${avatarClass}`}>{getInitials(person.name)}</div>
             <div className="person-info">
                 <div className="person-name">
-                    {fullName(person)}
+                    <span className="person-name-text" dir="auto">
+                        {fullName(person)}
+                    </span>
                     {isHomePerson && (
                         <span className="person-home" title="Home person">
                             {Icons.home}

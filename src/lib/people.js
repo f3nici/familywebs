@@ -1,5 +1,16 @@
 // Small helpers for showing a person.
 
+// One user-perceived character, so an emoji with a skin tone, a flag or an
+// accented letter typed as two code points stays whole.
+const segmenter = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter(undefined) : null;
+
+function firstCharacter(text) {
+    if (segmenter) {
+        for (const { segment } of segmenter.segment(text)) return segment;
+    }
+    return Array.from(text)[0] || '';
+}
+
 export function getInitials(name) {
     const parts = String(name || '')
         .trim()
@@ -7,10 +18,9 @@ export function getInitials(name) {
         .filter(Boolean);
     if (parts.length === 0) return '?';
     return parts
-        .map(part => Array.from(part)[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2);
+        .slice(0, 2)
+        .map(part => firstCharacter(part).toLocaleUpperCase())
+        .join('');
 }
 
 /** "First Last", leaving out whatever is missing. */

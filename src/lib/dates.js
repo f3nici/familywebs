@@ -7,6 +7,35 @@
 // shows it as just the year; Familywebs does the same. Older trees may also
 // hold "YYYY" or "YYYY-MM" on their own, which read as partial dates too.
 
+// "Today" (for ages) is the date in the app's time zone, set at build time
+// with VITE_TZ, Australia/Perth by default. Never the browser's own zone by
+// accident (STANDARDS.md section 10).
+export const DEFAULT_TIME_ZONE = 'Australia/Perth';
+
+function validZone(zone) {
+    try {
+        new Intl.DateTimeFormat('en-AU', { timeZone: zone });
+        return true;
+    } catch {
+        return false;
+    }
+}
+
+const configuredZone = import.meta.env?.VITE_TZ;
+export const APP_TIME_ZONE = configuredZone && validZone(configuredZone) ? configuredZone : DEFAULT_TIME_ZONE;
+
+/** The calendar date of an instant in a time zone, as { year, month, day }. */
+export function dateInZone(instant = new Date(), zone = APP_TIME_ZONE) {
+    const parts = new Intl.DateTimeFormat('en-AU', {
+        timeZone: zone,
+        year: 'numeric',
+        month: 'numeric',
+        day: 'numeric',
+    }).formatToParts(instant);
+    const part = type => Number(parts.find(p => p.type === type)?.value);
+    return { year: part('year'), month: part('month'), day: part('day') };
+}
+
 const DATE_RE = /^(\d{1,4})(?:-(\d{1,2})(?:-(\d{1,2}))?)?$/;
 
 const MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -49,15 +78,14 @@ export function formatDate(value, style = 'day') {
 }
 
 /**
- * Age in whole years between a birth date and a death date (or today).
- * Returns null when the birth date is unknown or the result makes no sense.
+ * Age in whole years between a birth date and a death date (or today, in the
+ * app's time zone). Returns null when the birth date is unknown or the result
+ * makes no sense.
  */
-export function getAge(birthValue, deathValue = null, today = new Date()) {
+export function getAge(birthValue, deathValue = null, today = new Date(), zone = APP_TIME_ZONE) {
     const birth = parseDate(birthValue);
     if (!birth) return null;
-    const end = deathValue
-        ? parseDate(deathValue)
-        : { year: today.getFullYear(), month: today.getMonth() + 1, day: today.getDate(), precision: 'day' };
+    const end = deathValue ? parseDate(deathValue) : { ...dateInZone(today, zone), precision: 'day' };
     if (!end) return null;
 
     let age = end.year - birth.year;

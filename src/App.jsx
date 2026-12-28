@@ -19,6 +19,7 @@ import { looksLikeZip, readFbft, writeFbft } from './lib/fbft.js';
 import { fullName, searchText } from './lib/people.js';
 import { applyThemeChoice, readThemeChoice, saveThemeChoice } from './lib/theme.js';
 import { createEmptyTree, fileNameFor, nextPersonId, normalizeTree, parseTreeJson, serializeTree } from './lib/tree.js';
+import { cleanTreeName, findSameFamily } from './lib/validate.js';
 
 const STORAGE_KEY = 'familyTreeData';
 const SHARED_TREE_URL = 'family.json';
@@ -44,8 +45,7 @@ function writeStorage(key, value) {
 }
 
 /** The tree saved in this browser, or null. Saved data that can't be read is left alone. */
-function loadSavedTree() {
-    const saved = readStorage(STORAGE_KEY);
+function loadSavedTree(saved = readStorage(STORAGE_KEY)) {
     if (!saved) return null;
     try {
         return normalizeTree(JSON.parse(saved));
@@ -54,6 +54,9 @@ function loadSavedTree() {
         return null;
     }
 }
+
+/** Same content, compared as saved. Used to spot a copy changed elsewhere. */
+const sameContent = (a, b) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
  * A tree published next to the app as family.json opens read-only, for
@@ -105,11 +108,16 @@ export default function App() {
     const [theme, setTheme] = useState(readThemeChoice);
     const [isMultiSelectMode, setIsMultiSelectMode] = useState(false);
     const [selectedNodes, setSelectedNodes] = useState(new Set());
+    // 'conflict': another tab saved first; 'failed': the browser refused to save.
+    const [storageProblem, setStorageProblem] = useState(null);
 
     const readOnly = mode === 'readonly';
     const canEdit = !readOnly && isEditMode;
 
     const fileInputRef = useRef(null);
+    // The saved text this tab last wrote or read. If storage holds anything
+    // else, another tab has saved since, and writing would undo its change.
+    const lastSyncedRef = useRef(null);
     const getNodePositionsRef = useRef(null);
     const getGenerationalViewStateRef = useRef(null);
 
@@ -124,7 +132,9 @@ export default function App() {
                     setIsEditMode(false);
                     setMode('readonly');
                 } else {
-                    setTreeData(loadSavedTree());
+                    const saved = readStorage(STORAGE_KEY);
+                    lastSyncedRef.current = saved;
+                    setTreeData(loadSavedTree(saved));
                     setMode('edit');
                 }
             })
@@ -157,12 +167,52 @@ export default function App() {
         [viewMode],
     );
 
+    /** Saves to this browser, unless another tab has saved a newer copy. */
+    const saveToBrowser = useCallback(tree => {
+        const json = JSON.stringify(tree);
+        if (json === lastSyncedRef.current) return;
+        const stored = readStorage(STORAGE_KEY);
+        if (stored !== null && stored !== lastSyncedRef.current) {
+            setStorageProblem('conflict');
+            return;
+        }
+        if (writeStorage(STORAGE_KEY, json)) {
+            lastSyncedRef.current = json;
+            setStorageProblem(null);
+        } else {
+            setStorageProblem('failed');
+        }
+    }, []);
+
     // Save to this browser as you work (never for a shared, read-only tree).
     useEffect(() => {
-        if (mode === 'edit' && treeData) {
-            writeStorage(STORAGE_KEY, JSON.stringify(treeData));
-        }
-    }, [mode, treeData]);
+        if (mode === 'edit' && treeData) saveToBrowser(treeData);
+    }, [mode, treeData, saveToBrowser]);
+
+    // Another tab saved the tree: show its copy here, so this tab never
+    // writes an older copy over it.
+    useEffect(() => {
+        if (mode !== 'edit') return undefined;
+        const onStorage = event => {
+            if (event.key !== STORAGE_KEY || event.newValue === null) return;
+            const tree = loadSavedTree(event.newValue);
+            if (!tree) return;
+            lastSyncedRef.current = event.newValue;
+            setStorageProblem(null);
+            setTreeData(tree);
+        };
+        window.addEventListener('storage', onStorage);
+        return () => window.removeEventListener('storage', onStorage);
+    }, [mode]);
+
+    /** Replaces this tab's copy with the one saved in the browser. */
+    const loadLatest = () => {
+        const saved = readStorage(STORAGE_KEY);
+        const tree = loadSavedTree(saved);
+        lastSyncedRef.current = saved;
+        setStorageProblem(null);
+        if (tree) setTreeData(tree);
+    };
 
     // Keep dragged positions when the page is closed or reloaded.
     const latest = useRef({ mode, treeData, captureViewState });
@@ -171,11 +221,11 @@ export default function App() {
         const saveLayout = () => {
             const { mode: currentMode, treeData: tree, captureViewState: capture } = latest.current;
             if (currentMode !== 'edit' || !tree) return;
-            writeStorage(STORAGE_KEY, JSON.stringify({ ...tree, viewState: capture(tree) }));
+            saveToBrowser({ ...tree, viewState: capture(tree) });
         };
         window.addEventListener('pagehide', saveLayout);
         return () => window.removeEventListener('pagehide', saveLayout);
-    }, []);
+    }, [saveToBrowser]);
 
     useEffect(() => {
         const handleResize = () => setIsMobile(window.innerWidth <= 900);
@@ -288,19 +338,35 @@ export default function App() {
     };
 
     const handleNewTree = () => {
-        const name = window.prompt('Enter a name for your family tree:', 'My Family');
-        if (name && name.trim()) openTree(createEmptyTree(name.trim()));
+        const answer = window.prompt('Enter a name for your family tree:', 'My Family');
+        if (answer === null) return;
+        const { name, error } = cleanTreeName(answer);
+        if (error) {
+            window.alert(error);
+            return;
+        }
+        openTree(createEmptyTree(name));
     };
 
-    const handleUpdatePerson = (personId, updatedPerson) => {
+    /**
+     * Saves an edited person. `base` is the copy the edit started from: if
+     * the saved person no longer matches it (changed in another tab), nothing
+     * is saved and null is returned. Otherwise returns the saved person.
+     */
+    const handleUpdatePerson = (personId, updatedPerson, base) => {
+        const current = treeData.people[personId];
+        if (!current || (base !== undefined && !sameContent(current, base))) return null;
+        const stamp = now();
+        const saved = { ...updatedPerson, updatedAt: stamp };
         setTreeData(prev => ({
             ...prev,
-            updatedAt: now(),
+            updatedAt: stamp,
             people: {
                 ...prev.people,
-                [personId]: { ...updatedPerson, updatedAt: now() },
+                [personId]: saved,
             },
         }));
+        return saved;
     };
 
     const handleAddPerson = person => {
@@ -317,12 +383,15 @@ export default function App() {
         setSelectedPerson(newId);
     };
 
+    /** Returns 'ok', or 'duplicate' when these partners already have a family. */
     const handleAddMarriage = (spouse1Id, spouse2Id, children = []) => {
+        if (findSameFamily(treeData.mariages, spouse1Id, spouse2Id) >= 0) return 'duplicate';
         setTreeData(prev => ({
             ...prev,
             updatedAt: now(),
             mariages: [...prev.mariages, [spouse1Id, spouse2Id ?? null, ...children]],
         }));
+        return 'ok';
     };
 
     const handleDeletePerson = personId => {
@@ -357,21 +426,31 @@ export default function App() {
         }
     };
 
-    const handleUpdateRelationship = (relationshipIndex, spouse1Id, spouse2Id, children = []) => {
+    /**
+     * `original` is the family as it was when the edit started. Returns 'ok',
+     * 'stale' when it has changed since (another tab), or 'duplicate'.
+     */
+    const handleUpdateRelationship = (relationshipIndex, spouse1Id, spouse2Id, children = [], original) => {
+        if (original !== undefined && !sameContent(treeData.mariages[relationshipIndex], original)) return 'stale';
+        if (findSameFamily(treeData.mariages, spouse1Id, spouse2Id, relationshipIndex) >= 0) return 'duplicate';
         setTreeData(prev => {
             const mariages = [...prev.mariages];
             mariages[relationshipIndex] = [spouse1Id, spouse2Id ?? null, ...children];
             return { ...prev, updatedAt: now(), mariages };
         });
+        return 'ok';
     };
 
-    const handleDeleteRelationship = relationshipIndex => {
-        if (!window.confirm('Are you sure you want to delete this relationship?')) return;
+    /** Returns 'ok', 'cancelled' or 'stale' (see handleUpdateRelationship). */
+    const handleDeleteRelationship = (relationshipIndex, original) => {
+        if (original !== undefined && !sameContent(treeData.mariages[relationshipIndex], original)) return 'stale';
+        if (!window.confirm('Are you sure you want to delete this relationship?')) return 'cancelled';
         setTreeData(prev => ({
             ...prev,
             updatedAt: now(),
             mariages: prev.mariages.filter((_, index) => index !== relationshipIndex),
         }));
+        return 'ok';
     };
 
     const handleSetHomePerson = personId => {
@@ -393,7 +472,13 @@ export default function App() {
     };
 
     if (mode === 'loading') {
-        return <div className="app-container" aria-busy="true" />;
+        return (
+            <div className="app-container" aria-busy="true">
+                <p className="load-message" role="status">
+                    Opening the family tree…
+                </p>
+            </div>
+        );
     }
 
     if (mode === 'error') {
@@ -464,14 +549,18 @@ export default function App() {
                     <img className="brand-logo" src={logoUrl} alt="" />
                     <div className="brand-text">
                         <span className="brand-name">Family Webs</span>
-                        {treeData.name && <span className="tree-name">{treeData.name}</span>}
+                        {treeData.name && (
+                            <span className="tree-name" dir="auto">
+                                {treeData.name}
+                            </span>
+                        )}
                     </div>
                 </div>
 
                 {homePerson && (
                     <div className="home-chip" title="Relationships are shown from this person">
                         {Icons.home}
-                        <span>{fullName(homePerson)}</span>
+                        <span dir="auto">{fullName(homePerson)}</span>
                     </div>
                 )}
 
@@ -615,6 +704,32 @@ export default function App() {
                 </div>
             </header>
 
+            {storageProblem && (
+                <div className="callout callout-danger storage-banner" role="alert">
+                    {storageProblem === 'conflict' ? (
+                        <>
+                            <p>
+                                This tree was changed in another tab or window, so your latest change here was not
+                                saved. Load the latest version to carry on.
+                            </p>
+                            <button className="btn btn-secondary" onClick={loadLatest}>
+                                Load the latest version
+                            </button>
+                        </>
+                    ) : (
+                        <>
+                            <p>
+                                This browser could not save your latest change. Its storage may be full or turned off.
+                                Export the tree to keep a copy.
+                            </p>
+                            <button className="btn btn-secondary" onClick={() => saveToBrowser(treeData)}>
+                                Try again
+                            </button>
+                        </>
+                    )}
+                </div>
+            )}
+
             <div className="main-content">
                 {showMobileMenu && <div className="mobile-overlay" onClick={() => setShowMobileMenu(false)} />}
 
@@ -635,6 +750,7 @@ export default function App() {
                             <span className="search-icon">{Icons.search}</span>
                             <input
                                 type="search"
+                                dir="auto"
                                 className="search-input"
                                 placeholder="Search people"
                                 aria-label="Search people"

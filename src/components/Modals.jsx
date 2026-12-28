@@ -1,7 +1,30 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Icons, icon } from '../icons.js';
 import { TriangleAlert } from 'lucide-react';
 import { fullName, searchText } from '../lib/people.js';
+import { LIMITS, cleanPerson, findSamePerson } from '../lib/validate.js';
+
+const STALE_FAMILY =
+    'This relationship was changed in another tab or window. Close this form and open it again to see the change.';
+
+function familyError(result, partner2) {
+    if (result === 'stale') return STALE_FAMILY;
+    if (result === 'duplicate') {
+        return partner2
+            ? 'These two already have a relationship in the tree. Use Edit relationship to change it or add children.'
+            : 'This person already has a relationship with no second partner. Use Edit relationship to add children to it.';
+    }
+    return '';
+}
+
+function FormError({ message }) {
+    if (!message) return null;
+    return (
+        <p className="form-error" role="alert">
+            {message}
+        </p>
+    );
+}
 
 export function AddPersonModal({ isOpen, onClose, onAdd, treeData }) {
     const [newPerson, setNewPerson] = useState({
@@ -15,14 +38,36 @@ export function AddPersonModal({ isOpen, onClose, onAdd, treeData }) {
         attachments: [],
     });
     const [birthDate, setBirthDate] = useState('');
+    const [error, setError] = useState('');
 
     if (!isOpen) return null;
 
+    const close = () => {
+        setError('');
+        onClose();
+    };
+
     const handleSubmit = () => {
-        const person = {
-            ...newPerson,
-            events: birthDate ? [{ type: '$_BIRTH', dateStart: birthDate, comment: '' }] : [],
-        };
+        const { person, error: problem } = cleanPerson(
+            {
+                ...newPerson,
+                events: birthDate ? [{ type: '$_BIRTH', dateStart: birthDate, comment: '' }] : [],
+            },
+            { requireSurname: true },
+        );
+        if (problem) {
+            setError(problem);
+            return;
+        }
+        if (
+            findSamePerson(treeData.people, person) &&
+            !window.confirm(
+                `${fullName(person)} is already in the tree${birthDate ? ' with the same birth date' : ''}. Add another person with the same name?`,
+            )
+        ) {
+            return;
+        }
+        setError('');
         onAdd(person);
         setNewPerson({
             name: '',
@@ -39,11 +84,11 @@ export function AddPersonModal({ isOpen, onClose, onAdd, treeData }) {
     };
 
     return (
-        <div className="modal-overlay" onClick={onClose}>
+        <div className="modal-overlay" onClick={close}>
             <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 className="modal-title">Add New Person</h2>
-                    <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close">
+                    <button className="btn btn-ghost btn-icon" onClick={close} aria-label="Close">
                         {Icons.close}
                     </button>
                 </div>
@@ -53,6 +98,8 @@ export function AddPersonModal({ isOpen, onClose, onAdd, treeData }) {
                         <input
                             type="text"
                             className="form-input"
+                            dir="auto"
+                            maxLength={LIMITS.name}
                             value={newPerson.name}
                             onChange={e => setNewPerson(prev => ({ ...prev, name: e.target.value }))}
                             placeholder="e.g., John William"
@@ -63,6 +110,8 @@ export function AddPersonModal({ isOpen, onClose, onAdd, treeData }) {
                         <input
                             type="text"
                             className="form-input"
+                            dir="auto"
+                            maxLength={LIMITS.surname}
                             value={newPerson.surname}
                             onChange={e => setNewPerson(prev => ({ ...prev, surname: e.target.value }))}
                             placeholder="e.g., Smith"
@@ -73,6 +122,8 @@ export function AddPersonModal({ isOpen, onClose, onAdd, treeData }) {
                         <input
                             type="text"
                             className="form-input"
+                            dir="auto"
+                            maxLength={LIMITS.maidenName}
                             value={newPerson.maidenName || ''}
                             onChange={e => setNewPerson(prev => ({ ...prev, maidenName: e.target.value }))}
                             placeholder="e.g., Johnson"
@@ -101,15 +152,16 @@ export function AddPersonModal({ isOpen, onClose, onAdd, treeData }) {
                             onChange={e => setBirthDate(e.target.value)}
                         />
                     </div>
+                    <FormError message={error} />
                 </div>
                 <div className="modal-footer">
-                    <button className="btn btn-secondary" onClick={onClose}>
+                    <button className="btn btn-secondary" onClick={close}>
                         Cancel
                     </button>
                     <button
                         className="btn btn-primary"
                         onClick={handleSubmit}
-                        disabled={!newPerson.name || !newPerson.surname}
+                        disabled={!newPerson.name.trim() || !newPerson.surname.trim()}
                     >
                         Add Person
                     </button>
@@ -126,6 +178,7 @@ export function AddMarriageModal({ isOpen, onClose, onAdd, treeData }) {
     const [spouse1Search, setSpouse1Search] = useState('');
     const [spouse2Search, setSpouse2Search] = useState('');
     const [childrenSearch, setChildrenSearch] = useState('');
+    const [error, setError] = useState('');
 
     // Filter people based on search
     const filteredSpouse1Options = useMemo(() => {
@@ -155,9 +208,19 @@ export function AddMarriageModal({ isOpen, onClose, onAdd, treeData }) {
 
     if (!isOpen) return null;
 
+    const close = () => {
+        setError('');
+        onClose();
+    };
+
     const handleSubmit = () => {
         if (spouse1 && spouse1 !== spouse2) {
-            onAdd(spouse1, spouse2 || null, selectedChildren);
+            const problem = familyError(onAdd(spouse1, spouse2 || null, selectedChildren), spouse2);
+            if (problem) {
+                setError(problem);
+                return;
+            }
+            setError('');
             setSpouse1('');
             setSpouse2('');
             setSelectedChildren([]);
@@ -173,11 +236,11 @@ export function AddMarriageModal({ isOpen, onClose, onAdd, treeData }) {
     };
 
     return (
-        <div className="modal-overlay" onClick={onClose}>
+        <div className="modal-overlay" onClick={close}>
             <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 className="modal-title">Add Relationship</h2>
-                    <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close">
+                    <button className="btn btn-ghost btn-icon" onClick={close} aria-label="Close">
                         {Icons.close}
                     </button>
                 </div>
@@ -186,6 +249,7 @@ export function AddMarriageModal({ isOpen, onClose, onAdd, treeData }) {
                         <label className="form-label">First Partner</label>
                         <input
                             type="text"
+                            dir="auto"
                             className="form-input"
                             placeholder="Search first partner..."
                             value={spouse1Search}
@@ -195,12 +259,15 @@ export function AddMarriageModal({ isOpen, onClose, onAdd, treeData }) {
                         <select
                             className="form-input form-select"
                             value={spouse1}
-                            onChange={e => setSpouse1(e.target.value)}
+                            onChange={e => {
+                                setSpouse1(e.target.value);
+                                setError('');
+                            }}
                             size="5"
                         >
                             <option value="">Select person...</option>
                             {filteredSpouse1Options.map(([id, person]) => (
-                                <option key={id} value={id}>
+                                <option key={id} value={id} dir="auto">
                                     {fullName(person)}
                                 </option>
                             ))}
@@ -210,6 +277,7 @@ export function AddMarriageModal({ isOpen, onClose, onAdd, treeData }) {
                         <label className="form-label">Second Partner (optional)</label>
                         <input
                             type="text"
+                            dir="auto"
                             className="form-input"
                             placeholder="Search second partner..."
                             value={spouse2Search}
@@ -219,12 +287,15 @@ export function AddMarriageModal({ isOpen, onClose, onAdd, treeData }) {
                         <select
                             className="form-input form-select"
                             value={spouse2}
-                            onChange={e => setSpouse2(e.target.value)}
+                            onChange={e => {
+                                setSpouse2(e.target.value);
+                                setError('');
+                            }}
                             size="5"
                         >
                             <option value="">None or unknown</option>
                             {filteredSpouse2Options.map(([id, person]) => (
-                                <option key={id} value={id}>
+                                <option key={id} value={id} dir="auto">
                                     {fullName(person)}
                                 </option>
                             ))}
@@ -235,6 +306,7 @@ export function AddMarriageModal({ isOpen, onClose, onAdd, treeData }) {
                         <h4 className="modal-subheading">Children (Optional)</h4>
                         <input
                             type="text"
+                            dir="auto"
                             className="form-input"
                             placeholder="Search children..."
                             value={childrenSearch}
@@ -271,7 +343,9 @@ export function AddMarriageModal({ isOpen, onClose, onAdd, treeData }) {
                                         onChange={() => toggleChild(id)}
                                         style={{ marginRight: '8px' }}
                                     />
-                                    <span>{fullName(person)}</span>
+                                    <span className="choice-name" dir="auto">
+                                        {fullName(person)}
+                                    </span>
                                 </label>
                             ))}
                             {filteredChildrenOptions.length === 0 && (
@@ -283,9 +357,10 @@ export function AddMarriageModal({ isOpen, onClose, onAdd, treeData }) {
                             )}
                         </div>
                     </div>
+                    <FormError message={error} />
                 </div>
                 <div className="modal-footer">
-                    <button className="btn btn-secondary" onClick={onClose}>
+                    <button className="btn btn-secondary" onClick={close}>
                         Cancel
                     </button>
                     <button className="btn btn-primary" onClick={handleSubmit} disabled={!spouse1}>
@@ -333,6 +408,7 @@ export function DeletePersonModal({ isOpen, onClose, onDelete, treeData }) {
                         <label className="form-label">Search Person</label>
                         <input
                             type="text"
+                            dir="auto"
                             className="form-input"
                             placeholder="Search person to delete..."
                             value={searchQuery}
@@ -348,7 +424,7 @@ export function DeletePersonModal({ isOpen, onClose, onDelete, treeData }) {
                         >
                             <option value="">Select person to delete...</option>
                             {filteredPeople.map(([id, person]) => (
-                                <option key={id} value={id}>
+                                <option key={id} value={id} dir="auto">
                                     {fullName(person)}
                                 </option>
                             ))}
@@ -388,6 +464,9 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
     const [spouse1Search, setSpouse1Search] = useState('');
     const [spouse2Search, setSpouse2Search] = useState('');
     const [childrenSearch, setChildrenSearch] = useState('');
+    // The family as it was when it was picked, to spot a change from another tab.
+    const [original, setOriginal] = useState(null);
+    const [error, setError] = useState('');
 
     const relationshipsList = useMemo(() => {
         return treeData.mariages
@@ -449,46 +528,52 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
             });
     }, [treeData.people, editedSpouse1, editedSpouse2, childrenSearch]);
 
-    // When a relationship is selected, populate the edit fields
-    useEffect(() => {
-        if (selectedRelationship >= 0 && treeData.mariages[selectedRelationship]) {
-            const marriage = treeData.mariages[selectedRelationship];
+    // Picking a relationship fills the fields from it once, so a change saved
+    // in another tab never replaces what is being typed here.
+    const selectRelationship = index => {
+        const marriage = index >= 0 ? treeData.mariages[index] : null;
+        setError('');
+        if (marriage) {
             // Keep the one known parent in the first slot so the form can save it
             const [first, second] = marriage[0] == null ? [marriage[1], null] : [marriage[0], marriage[1]];
+            setSelectedRelationship(index);
+            setOriginal(marriage);
             setEditedSpouse1(first == null ? '' : String(first));
             setEditedSpouse2(second == null ? '' : String(second));
             setEditedChildren(marriage.slice(2));
         } else {
+            setSelectedRelationship(-1);
+            setOriginal(null);
             setEditedSpouse1('');
             setEditedSpouse2('');
             setEditedChildren([]);
         }
-    }, [selectedRelationship, treeData.mariages]);
+    };
 
     if (!isOpen) return null;
 
+    const close = () => {
+        selectRelationship(-1);
+        setSearchQuery('');
+        setSpouse1Search('');
+        setSpouse2Search('');
+        setChildrenSearch('');
+        onClose();
+    };
+
+    const finish = result => {
+        if (result === 'ok') close();
+        else setError(familyError(result, editedSpouse2));
+    };
+
     const handleUpdate = () => {
         if (selectedRelationship >= 0 && editedSpouse1 && editedSpouse1 !== editedSpouse2) {
-            onUpdate(selectedRelationship, editedSpouse1, editedSpouse2 || null, editedChildren);
-            setSelectedRelationship(-1);
-            setSearchQuery('');
-            setSpouse1Search('');
-            setSpouse2Search('');
-            setChildrenSearch('');
-            onClose();
+            finish(onUpdate(selectedRelationship, editedSpouse1, editedSpouse2 || null, editedChildren, original));
         }
     };
 
     const handleDelete = () => {
-        if (selectedRelationship >= 0) {
-            onDelete(selectedRelationship);
-            setSelectedRelationship(-1);
-            setSearchQuery('');
-            setSpouse1Search('');
-            setSpouse2Search('');
-            setChildrenSearch('');
-            onClose();
-        }
+        if (selectedRelationship >= 0) finish(onDelete(selectedRelationship, original));
     };
 
     const toggleChild = childId => {
@@ -496,11 +581,11 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
     };
 
     return (
-        <div className="modal-overlay" onClick={onClose}>
+        <div className="modal-overlay" onClick={close}>
             <div className="modal" onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <h2 className="modal-title">Edit Relationship</h2>
-                    <button className="btn btn-ghost btn-icon" onClick={onClose} aria-label="Close">
+                    <button className="btn btn-ghost btn-icon" onClick={close} aria-label="Close">
                         {Icons.close}
                     </button>
                 </div>
@@ -509,6 +594,7 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                         <label className="form-label">Select Relationship</label>
                         <input
                             type="text"
+                            dir="auto"
                             className="form-input"
                             placeholder="Search relationship..."
                             value={searchQuery}
@@ -518,7 +604,7 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                         <select
                             className="form-input form-select"
                             value={selectedRelationship}
-                            onChange={e => setSelectedRelationship(Number(e.target.value))}
+                            onChange={e => selectRelationship(Number(e.target.value))}
                             size="5"
                             style={{ minHeight: '120px' }}
                         >
@@ -555,6 +641,7 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                                     <label className="form-label">First Partner</label>
                                     <input
                                         type="text"
+                                        dir="auto"
                                         className="form-input"
                                         placeholder="Search first partner..."
                                         value={spouse1Search}
@@ -569,7 +656,7 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                                     >
                                         <option value="">Select person...</option>
                                         {filteredSpouse1Options.map(([id, person]) => (
-                                            <option key={id} value={id}>
+                                            <option key={id} value={id} dir="auto">
                                                 {fullName(person)}
                                             </option>
                                         ))}
@@ -579,6 +666,7 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                                     <label className="form-label">Second Partner (optional)</label>
                                     <input
                                         type="text"
+                                        dir="auto"
                                         className="form-input"
                                         placeholder="Search second partner..."
                                         value={spouse2Search}
@@ -593,7 +681,7 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                                     >
                                         <option value="">None or unknown</option>
                                         {filteredSpouse2Options.map(([id, person]) => (
-                                            <option key={id} value={id}>
+                                            <option key={id} value={id} dir="auto">
                                                 {fullName(person)}
                                             </option>
                                         ))}
@@ -610,6 +698,7 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                                     <h4 className="modal-subheading">Children (Optional)</h4>
                                     <input
                                         type="text"
+                                        dir="auto"
                                         className="form-input"
                                         placeholder="Search children..."
                                         value={childrenSearch}
@@ -646,7 +735,9 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                                                     onChange={() => toggleChild(id)}
                                                     style={{ marginRight: '8px' }}
                                                 />
-                                                <span>{fullName(person)}</span>
+                                                <span className="choice-name" dir="auto">
+                                                    {fullName(person)}
+                                                </span>
                                             </label>
                                         ))}
                                         {filteredChildrenOptions.length === 0 && (
@@ -667,9 +758,10 @@ export function EditRelationshipModal({ isOpen, onClose, onUpdate, onDelete, tre
                             </div>
                         </>
                     )}
+                    <FormError message={error} />
                 </div>
                 <div className="modal-footer">
-                    <button className="btn btn-secondary" onClick={onClose}>
+                    <button className="btn btn-secondary" onClick={close}>
                         Cancel
                     </button>
                     {selectedRelationship >= 0 && (

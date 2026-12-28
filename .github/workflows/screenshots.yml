@@ -2,7 +2,9 @@ name: Screenshots
 
 # Pictures of the app for review on every pull request: the welcome screen
 # and a made-up family's tree, light and dark, desktop (1280x800) and phone
-# (390x844). Built and served on the runner; never real data. Uploaded as
+# (390x844). Then a layout check with awkward names at 320px wide, a phone on
+# its side and 200% zoom, which fails on sideways scrolling or anything cut
+# off. Built and served on the runner; never real data. Uploaded as
 # the "screenshots" artifact, and for a pull request from this repository
 # also force-pushed to the ci-screenshots branch (an orphan branch holding
 # only the latest set) so they can be fetched with git.
@@ -63,7 +65,9 @@ jobs:
       - name: Take screenshots
         run: node scripts/screenshots.js http://127.0.0.1:4173/ screenshots
 
+      # Also after a failed layout check, so its pictures can be looked at.
       - name: Upload
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: screenshots

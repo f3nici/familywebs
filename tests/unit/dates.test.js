@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { formatDate, getAge, parseDate } from '../../src/lib/dates.js';
+import { APP_TIME_ZONE, dateInZone, formatDate, getAge, parseDate } from '../../src/lib/dates.js';
 
 describe('formatDate', () => {
     test('shows the calendar date written, whatever the time zone', () => {
@@ -56,4 +56,47 @@ describe('getAge', () => {
 test('parseDate rejects text that is not a date', () => {
     expect(parseDate('hello')).toBeNull();
     expect(parseDate(42)).toBeNull();
+});
+
+describe('time zone', () => {
+    test('the app zone is Australia/Perth unless VITE_TZ sets another', () => {
+        expect(APP_TIME_ZONE).toBe(import.meta.env.VITE_TZ || 'Australia/Perth');
+    });
+
+    test('today is the date in Perth, not the browser, near midnight', () => {
+        // 16:30 UTC on 14 Dec is 00:30 on 15 Dec in Perth (UTC+8).
+        expect(dateInZone(new Date('2026-12-14T16:30:00Z'), 'Australia/Perth')).toEqual({
+            year: 2026,
+            month: 12,
+            day: 15,
+        });
+        expect(dateInZone(new Date('2026-12-14T15:59:00Z'), 'Australia/Perth')).toEqual({
+            year: 2026,
+            month: 12,
+            day: 14,
+        });
+        expect(getAge('1980-12-15', null, new Date('2026-12-14T16:30:00Z'), 'Australia/Perth')).toBe(46);
+        expect(getAge('1980-12-15', null, new Date('2026-12-14T15:30:00Z'), 'Australia/Perth')).toBe(45);
+    });
+
+    test('month and year ends roll over in the app zone', () => {
+        expect(dateInZone(new Date('2026-11-30T16:00:00Z'), 'Australia/Perth')).toEqual({
+            year: 2026,
+            month: 12,
+            day: 1,
+        });
+        expect(dateInZone(new Date('2026-12-31T16:00:00Z'), 'Australia/Perth')).toEqual({
+            year: 2027,
+            month: 1,
+            day: 1,
+        });
+        expect(getAge('2000-12-01', null, new Date('2026-11-30T16:00:00Z'), 'Australia/Perth')).toBe(26);
+    });
+
+    test('dates of birth and death show as written, near midnight and month ends', () => {
+        expect(formatDate('1950-01-31')).toBe('31 Jan 1950');
+        expect(formatDate('2024-02-29')).toBe('29 Feb 2024');
+        expect(formatDate('1999-12-31T23:59:59+08:00')).toBe('31 Dec 1999');
+        expect(formatDate('2000-03-01T00:00:00Z')).toBe('1 Mar 2000');
+    });
 });
