@@ -6,6 +6,10 @@
 //
 // Needs the playwright package and Chromium, which the workflow installs. Fails
 // if the page logs an error.
+//
+// Then checks the layout with awkward names (Arabic, emoji, one very long
+// word) at 320px wide, a phone on its side and 200% zoom (STANDARDS.md
+// section 10), and fails if anything scrolls sideways or is cut off.
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
@@ -82,6 +86,91 @@ async function shoot(browser, { theme, device, screen, tree }) {
     console.log(`saved ${file}`);
 }
 
+// Made up too: names that tend to break layouts.
+const LONG_WORD = 'Wolfeschlegelsteinhausenbergerdorffwelchevoralternwarengewissenhaft';
+const EDGE_TREE = {
+    ...DEMO_TREE,
+    id: 'demo-edge',
+    name: 'عائلة Hale 🌳 with a very long tree name that keeps going and going',
+    homePerson: '1',
+    people: {
+        ...DEMO_TREE.people,
+        1: { name: 'محمد', surname: 'الهاشمي', gender: 'MALE', events: born('1931-04-02') },
+        2: { name: '🌸 Rosé', surname: 'Hale', surnameAssumed: 'Brook', gender: 'FEMALE', events: born('1934-09-17') },
+        3: {
+            name: LONG_WORD,
+            surname: LONG_WORD,
+            gender: 'MALE',
+            events: [{ type: '$_BIRTH', dateStart: '1958-06-11', comment: LONG_WORD.repeat(3) }],
+            information: `${LONG_WORD.repeat(4)}\n\n${'A long note about the family. '.repeat(400)}`,
+        },
+    },
+};
+
+const LAYOUTS = {
+    narrow: { viewport: { width: 320, height: 640 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    landscape: { viewport: { width: 844, height: 390 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    // A 1280x800 window at 200% zoom lays out like 640x400 CSS pixels.
+    zoom200: { viewport: { width: 640, height: 400 }, deviceScaleFactor: 2 },
+};
+
+/** Things wider than the window, or sticking out of it, as readable lines. */
+function findOverflow(page, scope) {
+    return page.evaluate(selector => {
+        const problems = [];
+        const width = window.innerWidth;
+        const root = document.documentElement;
+        if (root.scrollWidth > width + 1) problems.push(`the page scrolls sideways (${root.scrollWidth}px)`);
+        document.querySelectorAll(selector).forEach(area => {
+            if (area.scrollWidth > area.clientWidth + 1) {
+                problems.push(`${area.className} is wider than its box (${area.scrollWidth} > ${area.clientWidth})`);
+            }
+            area.querySelectorAll('*').forEach(element => {
+                const box = element.getBoundingClientRect();
+                if (box.width === 0 || box.height === 0) return;
+                if (box.left < -1 || box.right > width + 1) {
+                    problems.push(`${element.tagName.toLowerCase()}.${element.className} sticks out of the window`);
+                }
+            });
+        });
+        return problems;
+    }, scope);
+}
+
+async function checkLayout(browser, name) {
+    const context = await browser.newContext({ ...LAYOUTS[name], colorScheme: 'light' });
+    await context.addInitScript(data => localStorage.setItem('familyTreeData', data), JSON.stringify(EDGE_TREE));
+    const page = await context.newPage();
+    const errors = [];
+    page.on('pageerror', error => errors.push(error.message));
+
+    await page.goto(BASE);
+    await page.locator('.react-flow__node').first().waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const problems = (await findOverflow(page, '.header')).map(line => `header: ${line}`);
+    await page.screenshot({ path: join(OUT, `edge-${name}-tree.png`) });
+
+    // View only, so the details show every name, note and event as text.
+    await page.getByRole('switch').click();
+
+    await page.getByRole('button', { name: 'People' }).click();
+    await page.locator('.sidebar.mobile-open').waitFor();
+    await page.waitForTimeout(400);
+    problems.push(...(await findOverflow(page, '.sidebar')).map(line => `people list: ${line}`));
+    await page.screenshot({ path: join(OUT, `edge-${name}-people.png`) });
+
+    await page.locator('.person-item', { hasText: LONG_WORD }).click();
+    await page.locator('.detail-panel.mobile-open').waitFor();
+    await page.waitForTimeout(400);
+    problems.push(...(await findOverflow(page, '.detail-panel')).map(line => `details: ${line}`));
+    await page.screenshot({ path: join(OUT, `edge-${name}-details.png`) });
+
+    await context.close();
+    if (errors.length) problems.push(`the page logged errors: ${errors.join('; ')}`);
+    if (problems.length) throw new Error(`Layout at ${name}:\n${problems.join('\n')}`);
+    console.log(`layout ok at ${name}`);
+}
+
 mkdirSync(OUT, { recursive: true });
 const browser = await chromium.launch();
 try {
@@ -91,6 +180,11 @@ try {
             await shoot(browser, { theme, device, screen: 'tree', tree: DEMO_TREE });
         }
     }
+    const failures = [];
+    for (const name of Object.keys(LAYOUTS)) {
+        await checkLayout(browser, name).catch(error => failures.push(error.message));
+    }
+    if (failures.length) throw new Error(failures.join('\n\n'));
 } finally {
     await browser.close();
 }

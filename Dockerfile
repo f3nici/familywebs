@@ -19,7 +19,10 @@ COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
 
 COPY . .
-RUN npm run build
+# The time zone ages are worked out in (STANDARDS.md section 10). The app is
+# static files, so it is fixed at build time.
+ARG APP_TZ=Australia/Perth
+RUN VITE_TZ="$APP_TZ" npm run build
 
 # ----------------------------------------------------------------------------
 # Stage 2: serve

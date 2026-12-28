@@ -5,4 +5,7 @@ services:
   familywebs:
     build:
       context: .
+      args:
+        # Time zone for "today" when working out ages. Read at build time.
+        APP_TZ: ${APP_TZ:-Australia/Perth}
     image: familywebs:local

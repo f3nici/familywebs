@@ -265,10 +265,16 @@ textarea {
     box-shadow: none;
 }
 
-.load-error {
+.load-error,
+.load-message {
     padding: 48px 24px;
     text-align: center;
     color: var(--text-secondary);
+}
+
+/* Only shows when opening takes a moment (a slow connection). */
+.load-message {
+    animation: fadeIn 0.2s ease 0.4s both;
 }
 
 @keyframes spin {
@@ -846,6 +852,12 @@ textarea {
     text-overflow: ellipsis;
 }
 
+.person-name-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .person-home {
     display: inline-flex;
     color: var(--primary);
@@ -1037,6 +1049,7 @@ textarea {
 }
 
 .detail-title {
+    overflow-wrap: anywhere;
     font-size: 22px;
     font-weight: 600;
     letter-spacing: -0.02em;
@@ -1045,14 +1058,16 @@ textarea {
 }
 
 .detail-subtitle {
+    overflow-wrap: anywhere;
     margin-top: 2px;
     font-size: 14px;
     color: var(--text-secondary);
 }
 
 .detail-relationship {
-    display: inline-flex;
-    align-items: center;
+    display: inline-block;
+    max-width: 100%;
+    overflow-wrap: anywhere;
     margin-top: 10px;
     padding: 4px 10px;
     border-radius: var(--radius-chip);
@@ -1132,6 +1147,14 @@ textarea {
     font-size: 13px;
     color: var(--text-secondary);
     white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.detail-notes {
+    color: var(--text-secondary);
+    line-height: 1.7;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
 }
 
 .relationship-item {
@@ -1356,6 +1379,48 @@ input[type='checkbox'] {
 .callout-danger {
     background: var(--danger-subtle);
     color: var(--danger);
+}
+
+.callout p {
+    overflow-wrap: anywhere;
+}
+
+.callout-action {
+    margin-top: 8px;
+}
+
+/* Shown under the header when the tree could not be saved in this browser. */
+.storage-banner {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    margin: 0 12px 12px;
+}
+
+.storage-banner p {
+    flex: 1 1 240px;
+}
+
+.form-error {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--danger);
+    overflow-wrap: anywhere;
+}
+
+/* Names in pick lists wrap rather than widen the form. */
+.choice-name {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Names in the tree take their direction from their own text (Arabic or
+   Hebrew reads right to left), like dir="auto". */
+.node-name-small,
+.node-surname-small,
+.gen-person-card .node-name,
+.gen-person-card .node-surname {
+    unicode-bidi: plaintext;
 }
 
 .help-callout {

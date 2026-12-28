@@ -22,7 +22,8 @@ It runs entirely in the browser. There is no backend and no account: your tree i
 * **Relationships to a home person:** pick anyone and every other person shows how they're related ("2nd Cousin 1x Removed", "Great-aunt")
 * **FamilyBushes compatible:** opens and saves FamilyBushes `.fbft` files, and its JSON
 * **Read-only sharing:** serve a tree with the container image and family can browse it without editing
-* **Autosave in the browser**, including where you've dragged people
+* **Autosave in the browser**, including where you've dragged people. With the tree open in two tabs, a change saved in one shows in the other, and an older copy never overwrites it
+* Names in any script or with emoji, including right-to-left names such as Arabic
 * Auto, Light or Dark theme (Auto follows your device), keyboard accessible, works on phones
 
 ### Using the app
@@ -118,6 +119,8 @@ services:
 * **Without it**, the app is the full editor, and each visitor's tree stays in their own browser.
 
 Optional settings go in `.env` next to the compose file (see [.env.example](.env.example)): `TAG` picks the image (`latest`, a version such as `1.0.0`, or `beta`) and `FAMILYWEBS_HOST_PORT` the port on the host (default 8090).
+
+Dates of birth and death are calendar dates and show exactly as entered, with no time zone shift. Ages count up to today's date in Perth (`Australia/Perth`); to use another zone, build the image yourself with `APP_TZ` set (for example `APP_TZ=Europe/London`), or set `VITE_TZ` for `npm run build`.
 
 The container listens on port 8080 (set `PORT` to change it), runs nginx as a non-root user, and needs no writable filesystem beyond the two tmpfs mounts. It sends a strict Content Security Policy: the app loads nothing from other sites.
 
