@@ -12,7 +12,7 @@ All notable changes to Family Webs are listed here. Versions follow
 - Names have a 200 character limit, notes 50,000 and tree names 100, with a plain message when over.
 - Adding someone with the same name and birth date as a person already in the tree asks first. The same two partners can't be added as a second relationship, which drew them twice.
 - Initials keep emoji, flags and accented letters whole, instead of showing half a character.
-- Long names, notes and event notes wrap instead of widening the details. Arabic and other right-to-left names show in the right order in fields, lists and the tree (`dir="auto"`).
+- Long names, notes and event notes wrap instead of widening the details, and a name too long for its tree card ends in "…" instead of being cut at both ends. Arabic and other right-to-left names show in the right order in fields, lists and the tree (`dir="auto"`).
 - Ages count up to today in the app's time zone, Australia/Perth unless built with another (`APP_TZ`), not whatever zone the browser is in.
 - A slow start shows "Opening the family tree…" instead of a blank page.
 
