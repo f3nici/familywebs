@@ -1886,12 +1886,13 @@ input[type='checkbox'] {
     letter-spacing: 0.02em;
 }
 
+/* A block, not a flex row, so a name too long for the card ends in "…"
+   instead of being cut at both ends, and right-to-left names put the home
+   icon on their own end. */
 .gen-person-card .node-name,
 .node-name-small {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 4px;
+    display: block;
+    text-align: center;
     max-width: 100%;
     font-size: 14px;
     font-weight: 600;
@@ -1915,6 +1916,8 @@ input[type='checkbox'] {
 
 .node-home {
     display: inline-flex;
+    margin-inline-start: 4px;
+    vertical-align: -1px;
     color: var(--primary);
     flex-shrink: 0;
 }
