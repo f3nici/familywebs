@@ -153,7 +153,7 @@ async function checkLayout(browser, name) {
     // View only, so the details show every name, note and event as text.
     await page.getByRole('switch').click();
 
-    await page.getByRole('button', { name: 'People' }).click();
+    await page.getByRole('button', { name: 'People', exact: true }).click();
     await page.locator('.sidebar.mobile-open').waitFor();
     await page.waitForTimeout(400);
     problems.push(...(await findOverflow(page, '.sidebar')).map(line => `people list: ${line}`));
